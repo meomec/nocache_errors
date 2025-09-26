@@ -1,0 +1,16 @@
+feat: Implement configurable custom error pages
+
+This commit introduces a comprehensive solution for custom error pages (4xx/5xx) with configurable content and styles.
+
+Key features include:
+- Full HTML override for error pages, allowing complete control over the page structure.
+- Configurable titles and messages for specific HTTP error codes (401, 403, 404, 500, 503) via the module's settings form.
+- Configurable CSS colors (background, text, title shadow, links) for error pages, also via the settings form.
+- Custom logo path for error pages.
+
+Implementation details:
+- The module's `html--error-page.html.twig` template now provides a self-contained, full HTML document for error pages, including its own embedded styles.
+- The `nocache_errors.module` uses `hook_preprocess_html` to detect error pages, set the `is_error_page` variable, and pass all configurable content (title, message, logo, colors) to the template.
+- The theme's `html.html.twig` must be modified to conditionally render this custom error page when `is_error_page` is `TRUE`.
+- The `hook_theme_suggestions_html_alter` and `hook_page_attachments_alter` mechanisms were explored but ultimately removed in favor of a more direct and robust approach for full HTML overrides.
+- The `src/Form/NoCacheErrorsSettingsForm.php` has been updated to provide a user-friendly interface for all these new configurations.

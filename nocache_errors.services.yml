@@ -4,5 +4,13 @@ services:
     arguments:
       - '@page_cache_kill_switch'
       - '@config.factory'
+      - '@renderer'
+      - '@cache.default'
     tags:
-      - { name: 'event_subscriber' }
+      - { name: 'event_subscriber', priority: 50 }
+  logger.nocache_errors:
+    class: Drupal\Core\Logger\LoggerChannel
+    factory: logger.factory:get
+    arguments: ['nocache_errors']
+    calls:
+      - [setLogLevels, [['warning', 'error', 'critical', 'alert', 'emergency']]]

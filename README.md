@@ -4,16 +4,39 @@ Un module Drupal pour empêcher la mise en cache des pages d'erreur, bloquer les
 
 ## Fonctionnalités
 
-*   **Désactivation du cache sur erreur** : Désactive automatiquement le cache de la page (interne et externe) pour toutes les réponses avec un code HTTP 4xx ou 5xx.
-*   **Blocage de robots** : Bloque les robots et les crawlers indésirables en se basant sur leur `User-Agent`. Les robots bloqués reçoivent une réponse `403 Forbidden`.
+*   **Désactivation du cache sur erreur** :
+    * Désactive automatiquement le cache de la page (interne et externe) pour toutes les réponses avec un code HTTP 4xx ou 5xx
+    * Headers HTTP optimisés (no-cache, no-store, must-revalidate)
+    * Gestion intelligente via le KillSwitch de Drupal
+
+*   **Blocage de robots** :
+    * Bloque les robots et les crawlers indésirables en se basant sur leur `User-Agent`
+    * Les robots bloqués reçoivent une réponse `403 Forbidden`
+    * Mise en cache optimisée de la liste des robots
+    * Logging détaillé des tentatives d'accès avec IP
+
 *   **Pages d'erreur personnalisées** :
-    *   Contrôle total sur le rendu HTML des pages d'erreur (4xx/5xx).
-    *   Titres et messages configurables pour chaque code d'erreur (401, 403, 404, 500, 503).
-    *   Chemin de logo personnalisable pour les pages d'erreur.
-    *   Couleurs CSS (fond, texte, ombre du titre, liens) entièrement configurables via l'interface d'administration.
-    *   Styles indépendants du thème principal.
-*   **Configuration flexible** : Chaque fonctionnalité peut être activée ou désactivée indépendamment via l'interface d'administration.
-*   **Haute performance** : Le module est conçu pour être léger et performant, en utilisant les événements du noyau de Symfony (`kernel.request` et `kernel.exception`) pour n'exécuter le code que lorsque c'est strictement nécessaire.
+    * Contrôle total sur le rendu HTML des pages d'erreur (4xx/5xx)
+    * Titres et messages configurables pour chaque code d'erreur (401, 403, 404, 500, 503)
+    * Messages par défaut intégrés pour chaque type d'erreur
+    * Chemin de logo personnalisable pour les pages d'erreur
+    * Couleurs CSS (fond, texte, ombre du titre, liens) entièrement configurables
+    * Styles indépendants du thème principal
+
+*   **Système de logging** :
+    * Format unifié pour tous les types d'événements
+    * Logs des erreurs : `[404] URL inconnue : /page`
+    * Logs des robots : `[BOT] Robot bloqué : UserAgent sur /url (ip)`
+    * Logs des accès refusés : `[403] Accès refusé à : /admin`
+    * Consultation via : `drush ws --type=nocache_errors`
+
+*   **Configuration flexible** :
+    * Interface d'administration structurée en sections
+    * Paramètres généraux (cache)
+    * Apparence (logo, couleurs)
+    * Protection des robots (liste configurable)
+    * Messages d'erreur personnalisables
+    * Chaque fonctionnalité activable indépendamment
 
 ## Pourquoi utiliser ce module ?
 
@@ -45,4 +68,3 @@ Ce module résout ce problème en s'assurant que les erreurs ne sont jamais mise
 5.  **Section "Custom Error Page Content"** : Pour chaque code d'erreur (401, 403, 404, 500, 503), personnalisez le titre et le message affichés.
 
 ---
-*Ce README a été généré par Gemini.*

@@ -18,35 +18,40 @@ class NoCacheErrorsSettingsForm extends ConfigFormBase {
   public function buildForm(array $form, FormStateInterface $form_state): array {
     $config = $this->config('nocache_errors.settings');
 
-    $form['features'] = [
-      '#type' => 'fieldset',
-      '#title' => $this->t('Features'),
+    // Section Paramètres généraux
+    $form['general'] = [
+      '#type' => 'details',
+      '#title' => $this->t('Paramètres généraux'),
+      '#open' => TRUE,
     ];
 
-    $form['features']['error_nocache_enabled'] = [
+    $form['general']['error_nocache_enabled'] = [
       '#type' => 'checkbox',
-      '#title' => $this->t('Disable caching for 4xx/5xx errors'),
-      '#default_value' => $config->get('error_nocache_enabled') ?? TRUE,
+      '#title' => $this->t('Désactiver le cache pour les pages d\'erreur'),
+      '#default_value' => $config->get('error_nocache_enabled'),
+      '#description' => $this->t('Si activé, les pages d\'erreur ne seront jamais mises en cache.'),
     ];
 
-    $form['features']['robot_blocking_enabled'] = [
+    // Section Robots
+    $form['robots'] = [
+      '#type' => 'details',
+      '#title' => $this->t('Protection contre les robots'),
+      '#open' => TRUE,
+    ];
+
+    $form['robots']['robot_blocking_enabled'] = [
       '#type' => 'checkbox',
-      '#title' => $this->t('Enable robot blocking'),
-      '#default_value' => $config->get('robot_blocking_enabled') ?? TRUE,
+      '#title' => $this->t('Bloquer les robots malveillants'),
+      '#default_value' => $config->get('robot_blocking_enabled'),
+      '#description' => $this->t('Si activé, les robots listés ci-dessous seront bloqués.'),
     ];
 
-    $form['features']['logo_path'] = [
-      '#type' => 'textfield',
-      '#title' => $this->t('Custom logo path for error pages'),
-      '#description' => $this->t('Enter the path to a custom logo image (e.g., /themes/custom/mytheme/logo-error.svg). Leave empty to use the default site logo.'),
-      '#default_value' => $config->get('logo_path') ?? '',
-    ];
-
-    $form['blocked_robots'] = [
+    $form['robots']['blocked_robots'] = [
       '#type' => 'textarea',
-      '#title' => $this->t('Blocked robots'),
-      '#description' => $this->t('One User-Agent per line. These bots will get a 403 response.'),
-      '#default_value' => $config->get('blocked_robots') ?? '',
+      '#title' => $this->t('Liste des robots à bloquer'),
+      '#default_value' => $config->get('blocked_robots') ?: "AhrefsBot\nSemrushBot\nMJ12bot\nPetalBot\nBLEXBot",
+      '#description' => $this->t('Un robot par ligne. Les noms sont sensibles à la casse. Exemple : AhrefsBot'),
+      '#rows' => 10,
       '#states' => [
         'visible' => [
           ':input[name="robot_blocking_enabled"]' => ['checked' => TRUE],
@@ -54,44 +59,57 @@ class NoCacheErrorsSettingsForm extends ConfigFormBase {
       ],
     ];
 
-    $form['error_pages'] = [
-      '#type' => 'vertical_tabs',
-      '#title' => $this->t('Custom Error Page Content'),
-      '#description' => $this->t('Configure the title and message for specific HTTP error codes.'),
-    ];
-
-    $form['color_settings'] = [
+    // Section Apparence
+    $form['appearance'] = [
       '#type' => 'details',
-      '#title' => $this->t('Error Page Color Settings'),
-      '#group' => 'error_pages',
+      '#title' => $this->t('Apparence'),
+      '#open' => TRUE,
     ];
 
-    $form['color_settings']['background_color'] = [
+    $form['appearance']['logo_path'] = [
       '#type' => 'textfield',
-      '#title' => $this->t('Background Color'),
-      '#default_value' => $config->get('colors.background_color') ?? '#ffd1ca',
-      '#description' => $this->t('Enter a hex color code (e.g., #RRGGBB).'),
-    ];
-    $form['color_settings']['text_color'] = [
-      '#type' => 'textfield',
-      '#title' => $this->t('Text Color'),
-      '#default_value' => $config->get('colors.text_color') ?? '#e3ffb8',
-      '#description' => $this->t('Enter a hex color code.'),
-    ];
-    $form['color_settings']['title_shadow_color'] = [
-      '#type' => 'textfield',
-      '#title' => $this->t('Title Shadow Color'),
-      '#default_value' => $config->get('colors.title_shadow_color') ?? '#d8afe1',
-      '#description' => $this->t('Enter a hex color code.'),
-    ];
-    $form['color_settings']['link_color'] = [
-      '#type' => 'textfield',
-      '#title' => $this->t('Link Color'),
-      '#default_value' => $config->get('colors.link_color') ?? '#733388',
-      '#description' => $this->t('Enter a hex color code.'),
+      '#title' => $this->t('Chemin du logo'),
+      '#default_value' => $config->get('logo_path'),
+      '#description' => $this->t('Chemin vers le logo à afficher sur les pages d\'erreur. Laissez vide pour utiliser le logo du thème.'),
     ];
 
-    $error_codes = [401, 403, 404, 500, 503];
+    $form['appearance']['colors'] = [
+      '#type' => 'details',
+      '#title' => $this->t('Couleurs'),
+      '#open' => TRUE,
+    ];
+
+    $form['appearance']['colors']['background_color'] = [
+      '#type' => 'color',
+      '#title' => $this->t('Couleur de fond'),
+      '#default_value' => $config->get('colors.background_color') ?: '#ffd1ca',
+    ];
+
+    $form['appearance']['colors']['text_color'] = [
+      '#type' => 'color',
+      '#title' => $this->t('Couleur du texte'),
+      '#default_value' => $config->get('colors.text_color') ?: '#e3ffb8',
+    ];
+
+    $form['appearance']['colors']['link_color'] = [
+      '#type' => 'color',
+      '#title' => $this->t('Couleur des liens'),
+      '#default_value' => $config->get('colors.link_color') ?: '#733388',
+    ];
+
+    $form['appearance']['colors']['title_shadow_color'] = [
+      '#type' => 'color',
+      '#title' => $this->t('Couleur de l\'ombre du titre'),
+      '#default_value' => $config->get('colors.title_shadow_color') ?: '#d8afe1',
+    ];
+
+    // Section Messages d'erreur
+    $form['errors'] = [
+      '#type' => 'details',
+      '#title' => $this->t('Messages d\'erreur'),
+      '#open' => TRUE,
+    ];
+
     $default_error_data = [
       401 => [
         'title' => $this->t('Accès non autorisé'),
@@ -115,23 +133,30 @@ class NoCacheErrorsSettingsForm extends ConfigFormBase {
       ],
     ];
 
+    $error_codes = [401, 403, 404, 500, 503];
+
     foreach ($error_codes as $code) {
-      $form['error_pages']['error_' . $code] = [
+      $form['errors'][$code] = [
         '#type' => 'details',
-        '#title' => $this->t('Error @code', ['@code' => $code]),
-        '#group' => 'error_pages',
+        '#title' => $this->t('Erreur @code', ['@code' => $code]),
+        '#open' => FALSE,
       ];
-      $form['error_pages']['error_' . $code]['title_' . $code] = [
+
+      $form['errors'][$code]["errors.{$code}.title"] = [
         '#type' => 'textfield',
-        '#title' => $this->t('Title for @code error', ['@code' => $code]),
-        '#default_value' => $config->get('errors.' . $code . '.title') ?? ($default_error_data[$code]['title'] ?? ''),
-        '#placeholder' => $default_error_data[$code]['title'] ?? $this->t('Error @code', ['@code' => $code]),
+        '#title' => $this->t('Titre'),
+        '#default_value' => $config->get("errors.{$code}.title"),
+        '#description' => $this->t('Laissez vide pour utiliser le titre par défaut.'),
+        '#placeholder' => $default_error_data[$code]['title'],
       ];
-      $form['error_pages']['error_' . $code]['message_' . $code] = [
+
+      $form['errors'][$code]["errors.{$code}.message"] = [
         '#type' => 'textarea',
-        '#title' => $this->t('Message for @code error', ['@code' => $code]),
-        '#default_value' => $config->get('errors.' . $code . '.message') ?? ($default_error_data[$code]['message'] ?? ''),
-        '#placeholder' => $default_error_data[$code]['message'] ?? $this->t('An error has occurred.'),
+        '#title' => $this->t('Message'),
+        '#default_value' => $config->get("errors.{$code}.message"),
+        '#description' => $this->t('Laissez vide pour utiliser le message par défaut.'),
+        '#placeholder' => $default_error_data[$code]['message'],
+        '#rows' => 3,
       ];
     }
 
@@ -141,20 +166,29 @@ class NoCacheErrorsSettingsForm extends ConfigFormBase {
   public function submitForm(array &$form, FormStateInterface $form_state): void {
     $config = $this->config('nocache_errors.settings');
 
-    $config
-      ->set('error_nocache_enabled', $form_state->getValue('error_nocache_enabled'))
-      ->set('robot_blocking_enabled', $form_state->getValue('robot_blocking_enabled'))
-      ->set('logo_path', $form_state->getValue('logo_path'))
-      ->set('blocked_robots', $form_state->getValue('blocked_robots'))
-      ->set('colors.background_color', $form_state->getValue('background_color'))
-      ->set('colors.text_color', $form_state->getValue('text_color'))
-      ->set('colors.title_shadow_color', $form_state->getValue('title_shadow_color'))
-      ->set('colors.link_color', $form_state->getValue('link_color'));
+    // Paramètres généraux
+    $config->set('error_nocache_enabled', $form_state->getValue('error_nocache_enabled'));
 
+    // Robots
+    $config->set('robot_blocking_enabled', $form_state->getValue('robot_blocking_enabled'));
+    $config->set('blocked_robots', $form_state->getValue('blocked_robots'));
+
+    // Apparence
+    $config->set('logo_path', $form_state->getValue('logo_path'));
+
+    // Couleurs
+    $config
+      ->set('colors.background_color', $form_state->getValue(['appearance', 'colors', 'background_color']))
+      ->set('colors.text_color', $form_state->getValue(['appearance', 'colors', 'text_color']))
+      ->set('colors.link_color', $form_state->getValue(['appearance', 'colors', 'link_color']))
+      ->set('colors.title_shadow_color', $form_state->getValue(['appearance', 'colors', 'title_shadow_color']));
+
+    // Messages d'erreur
     $error_codes = [401, 403, 404, 500, 503];
     foreach ($error_codes as $code) {
-      $config->set('errors.' . $code . '.title', $form_state->getValue('title_' . $code));
-      $config->set('errors.' . $code . '.message', $form_state->getValue('message_' . $code));
+      $config
+        ->set("errors.{$code}.title", $form_state->getValue("errors.{$code}.title"))
+        ->set("errors.{$code}.message", $form_state->getValue("errors.{$code}.message"));
     }
 
     $config->save();

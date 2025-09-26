@@ -8,13 +8,27 @@
 use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
 
 /**
+ * Implements hook_theme_suggestions_html().
+ */
+function nocache_errors_theme_suggestions_html(array $variables) {
+  $suggestions = [];
+  $statusCode = nocache_errors_get_status_code();
+
+  if ($statusCode) {
+    $suggestions[] = 'html__error_page';
+  }
+
+  return $suggestions;
+}
+
+/**
  * Implements hook_preprocess_html().
  */
 function nocache_errors_preprocess_html(array &$variables) {
   $statusCode = nocache_errors_get_status_code();
-  \Drupal::logger('nocache_errors')->debug('preprocess_html: Status code detected: @code', ['@code' => $statusCode ?? 'NULL']);
+  // Supprimer cette ligne de debug
+  // \Drupal::logger('nocache_errors')->debug('preprocess_html: Status code detected: @code', ['@code' => $statusCode ?? 'NULL']);
 
-  // If we are on an error page, add the necessary variables for our template.
   if ($statusCode) {
     $config = \Drupal::config('nocache_errors.settings');
     $site_config = \Drupal::config('system.site');
@@ -47,6 +61,7 @@ function nocache_errors_preprocess_html(array &$variables) {
     $default_title = $default_error_data[$statusCode]['title'] ?? 'Error ' . $statusCode;
     $default_message = $default_error_data[$statusCode]['message'] ?? 'An unexpected error has occurred.';
 
+    // Utiliser la config ou les valeurs par défaut
     $title = $config->get("errors.{$statusCode}.title") ?: $default_title;
     $message = $config->get("errors.{$statusCode}.message") ?: $default_message;
 
@@ -64,7 +79,7 @@ function nocache_errors_preprocess_html(array &$variables) {
 
     // Set the flag for the theme's html.html.twig.
     $variables['is_error_page'] = TRUE;
-    \Drupal::logger('nocache_errors')->debug('preprocess_html: is_error_page set to TRUE.');
+    //\Drupal::logger('nocache_errors')->debug('preprocess_html: is_error_page set to TRUE.');
 
     // Pass color variables directly to the template.
     $colors = $config->get('colors');
@@ -74,7 +89,7 @@ function nocache_errors_preprocess_html(array &$variables) {
     $variables['link_color'] = $colors['link_color'] ?? '#733388';
 
   } else {
-    \Drupal::logger('nocache_errors')->debug('preprocess_html: Not an error page, is_error_page not set.');
+    //\Drupal::logger('nocache_errors')->debug('preprocess_html: Not an error page, is_error_page not set.');
   }
 }
 
@@ -89,10 +104,15 @@ function nocache_errors_get_status_code(): ?int {
   $exception = $request->attributes->get('exception');
   $statusCode = 0;
 
+  // Vérifie d'abord si c'est une erreur de route non trouvée
+  if ($exception instanceof \Symfony\Component\HttpKernel\Exception\NotFoundHttpException) {
+    return 404;
+  }
+
   if ($exception instanceof HttpExceptionInterface) {
     $statusCode = $exception->getStatusCode();
   }
-  // As a fallback for non-exception error pages (like visiting /system/404 directly).
+  // Fallback pour les pages d'erreur directes
   else {
     $route_name = \Drupal::routeMatch()->getRouteName();
     switch ($route_name) {
@@ -102,10 +122,31 @@ function nocache_errors_get_status_code(): ?int {
     }
   }
 
-  // If it's an unhandled exception, it's a 500.
+  // Si c'est une exception non gérée
   if ($statusCode === 0 && $exception) {
     $statusCode = 500;
   }
 
   return ($statusCode >= 400 && $statusCode < 600) ? $statusCode : NULL;
+}
+
+/**
+ * Implements hook_theme().
+ */
+function nocache_errors_theme() {
+  return [
+    'html__error_page' => [
+      'template' => 'html--error-page',
+      'variables' => [
+        'status_code' => NULL,
+        'message' => NULL,
+        'head_title' => NULL,
+        'logo_path' => NULL,
+        'background_color' => '#ffd1ca',
+        'text_color' => '#e3ffb8',
+        'link_color' => '#733388',
+        'title_shadow_color' => '#d8afe1',
+      ],
+    ],
+  ];
 }
