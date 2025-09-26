@@ -1,0 +1,6 @@
+nocache_errors.settings:
+  title: 'No Cache Errors'
+  description: 'Configure settings for No Cache Errors module.'
+  parent: system.admin_config_system
+  route_name: nocache_errors.settings
+  weight: 100

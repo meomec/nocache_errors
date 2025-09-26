@@ -1,0 +1,7 @@
+name: 'No Cache Errors'
+type: module
+description: 'Désactive le cache page pour certaines erreurs et bloque les robots indésirables.'
+core_version_requirement: ^11
+package: 'CurryWurst'
+dependencies:
+  - drupal:system

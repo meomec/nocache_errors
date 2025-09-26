@@ -1,0 +1,7 @@
+nocache_errors.settings:
+  path: '/admin/config/system/nocache-errors'
+  defaults:
+    _form: '\Drupal\nocache_errors\Form\NoCacheErrorsSettingsForm'
+    _title: 'No Cache Errors settings'
+  requirements:
+    _permission: 'administer site configuration'

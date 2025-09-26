@@ -1,0 +1,8 @@
+services:
+  nocache_errors.subscriber:
+    class: Drupal\nocache_errors\EventSubscriber\NoCacheErrorsSubscriber
+    arguments:
+      - '@page_cache_kill_switch'
+      - '@config.factory'
+    tags:
+      - { name: 'event_subscriber' }
