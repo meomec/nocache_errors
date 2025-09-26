@@ -2,72 +2,98 @@
 
 namespace Drupal\nocache_errors\EventSubscriber;
 
-use Drupal\Core\PageCache\ResponsePolicy\KillSwitch;
 use Drupal\Core\Config\ConfigFactoryInterface;
+use Drupal\Core\Config\ImmutableConfig;
+use Drupal\Core\PageCache\ResponsePolicy\KillSwitch;
 use Symfony\Component\EventDispatcher\EventSubscriberInterface;
-use Symfony\Component\HttpKernel\Event\ResponseEvent;
 use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\HttpKernel\Event\ExceptionEvent;
+use Symfony\Component\HttpKernel\Event\RequestEvent;
+use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
+use Symfony\Component\HttpKernel\KernelEvents;
 
 class NoCacheErrorsSubscriber implements EventSubscriberInterface {
 
   protected KillSwitch $killSwitch;
-  protected ConfigFactoryInterface $configFactory;
+  protected ImmutableConfig $config;
+  protected array $blockedRobots;
 
   public function __construct(KillSwitch $killSwitch, ConfigFactoryInterface $configFactory) {
     $this->killSwitch = $killSwitch;
-    $this->configFactory = $configFactory;
+    $this->config = $configFactory->get('nocache_errors.settings');
+    $this->blockedRobots = array_map('trim', explode("\n", $this->config->get('blocked_robots') ?? ''));
   }
 
   public static function getSubscribedEvents(): array {
     return [
-      'kernel.response' => 'onResponse',
+      KernelEvents::REQUEST => ['onKernelRequest', 100],
+      KernelEvents::EXCEPTION => ['onKernelException'],
     ];
   }
 
-  public function onResponse(ResponseEvent $event): void {
-    $response = $event->getResponse() ?? new Response();
+  public function onKernelRequest(RequestEvent $event): void {
+    // Return early if the feature is disabled.
+    if (!($this->config->get('robot_blocking_enabled') ?? TRUE)) {
+      return;
+    }
 
-    // Bloquer les robots indésirables.
-    $config = $this->configFactory->get('nocache_errors.settings');
-    $blocked_robots = array_map('trim', explode("\n", $config->get('blocked_robots') ?? ''));
+    // Only act on main requests.
+    if (!$event->isMainRequest()) {
+      return;
+    }
 
-    $userAgent = \Drupal::request()->headers->get('User-Agent') ?? '';
-    foreach ($blocked_robots as $robot) {
+    // Don't process if the list is empty.
+    if (empty($this->blockedRobots) || (count($this->blockedRobots) === 1 && empty($this->blockedRobots[0]))) {
+      return;
+    }
+
+    $request = $event->getRequest();
+    $userAgent = $request->headers->get('User-Agent') ?? '';
+    foreach ($this->blockedRobots as $robot) {
       if ($robot && str_contains($userAgent, $robot)) {
-        // Log l'accès bloqué.
         \Drupal::logger('nocache_errors')->warning(
           'Blocked access for user agent: @user_agent on @path',
           [
             '@user_agent' => $userAgent,
-            '@path' => \Drupal::request()->getPathInfo(),
+            '@path' => $request->getPathInfo(),
           ]
         );
 
-        // Bloquer la mise en cache et renvoyer 403.
-        $this->killSwitch->trigger();
-        $response->setStatusCode(403);
-        $response->setContent('Access denied for this robot.');
+        $response = new Response('Access denied for this robot.', 403);
         $event->setResponse($response);
         return;
       }
     }
+  }
 
-    // Désactiver le cache pour toutes les réponses 4xx et 5xx.
-    $status = $response->getStatusCode();
-    if ($status >= 400 && $status < 600) {
+  public function onKernelException(ExceptionEvent $event): void {
+    // Return early if the feature is disabled.
+    if (!($this->config->get('error_nocache_enabled') ?? TRUE)) {
+      return;
+    }
+
+    $exception = $event->getThrowable();
+    $statusCode = 0;
+
+    if ($exception instanceof HttpExceptionInterface) {
+      $statusCode = $exception->getStatusCode();
+    }
+    else {
+      // Any other uncaught exception is a 500.
+      $statusCode = 500;
+    }
+
+    if ($statusCode >= 400 && $statusCode < 600) {
       $this->killSwitch->trigger();
-      $response->headers->set('X-Drupal-NoCache', '1');
 
       \Drupal::logger('nocache_errors')->warning(
         'Disabled caching for HTTP response @status on @path',
         [
-          '@status' => $status,
+          '@status' => $statusCode,
           '@path' => \Drupal::request()->getPathInfo(),
         ]
       );
     }
-
-    $event->setResponse($response);
   }
 
 }
