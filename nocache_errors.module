@@ -1,0 +1,111 @@
+<?php
+
+/**
+ * @file
+ * Primary module file for the No Cache Errors module.
+ */
+
+use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
+
+/**
+ * Implements hook_preprocess_html().
+ */
+function nocache_errors_preprocess_html(array &$variables) {
+  $statusCode = nocache_errors_get_status_code();
+  \Drupal::logger('nocache_errors')->debug('preprocess_html: Status code detected: @code', ['@code' => $statusCode ?? 'NULL']);
+
+  // If we are on an error page, add the necessary variables for our template.
+  if ($statusCode) {
+    $config = \Drupal::config('nocache_errors.settings');
+    $site_config = \Drupal::config('system.site');
+
+    // Define default messages matching the form's defaults.
+    $default_error_data = [
+      401 => [
+        'title' => t('Accès non autorisé'),
+        'message' => t('Vous n\'êtes pas autorisé à accéder à cette ressource. Veuillez vous connecter ou vérifier vos identifiants.'),
+      ],
+      403 => [
+        'title' => t('Accès refusé'),
+        'message' => t('Vous n\'avez pas la permission d\'accéder à cette page.'),
+      ],
+      404 => [
+        'title' => t('Page introuvable'),
+        'message' => t('La page que vous recherchez n\'existe pas ou a été déplacée.'),
+      ],
+      500 => [
+        'title' => t('Erreur interne du serveur'),
+        'message' => t('Une erreur inattendue est survenue sur le serveur. Veuillez réessayer plus tard.'),
+      ],
+      503 => [
+        'title' => t('Service indisponible'),
+        'message' => t('Le service est temporairement indisponible en raison d\'une maintenance ou d\'une surcharge. Veuillez réessayer dans quelques instants.'),
+      ],
+    ];
+
+    // Get configured title and message for the specific code, with fallbacks.
+    $default_title = $default_error_data[$statusCode]['title'] ?? 'Error ' . $statusCode;
+    $default_message = $default_error_data[$statusCode]['message'] ?? 'An unexpected error has occurred.';
+
+    $title = $config->get("errors.{$statusCode}.title") ?: $default_title;
+    $message = $config->get("errors.{$statusCode}.message") ?: $default_message;
+
+    // Get logo path from configuration, or fall back to the active theme's settings.
+    $configured_logo_path = $config->get('logo_path');
+    $logo_path = $configured_logo_path ?: theme_get_setting('logo.url');
+
+    // Set variables for the template.
+    $variables['head_title'] = $site_config->get('name') . ' | ' . $title;
+    $variables['status_code'] = $statusCode;
+    $variables['message'] = $message;
+    $variables['logo_path'] = $logo_path;
+    $variables['site_name'] = $site_config->get('name');
+    $variables['langcode'] = \Drupal::languageManager()->getCurrentLanguage()->getId();
+
+    // Set the flag for the theme's html.html.twig.
+    $variables['is_error_page'] = TRUE;
+    \Drupal::logger('nocache_errors')->debug('preprocess_html: is_error_page set to TRUE.');
+
+    // Pass color variables directly to the template.
+    $colors = $config->get('colors');
+    $variables['background_color'] = $colors['background_color'] ?? '#ffd1ca';
+    $variables['text_color'] = $colors['text_color'] ?? '#e3ffb8';
+    $variables['title_shadow_color'] = $colors['title_shadow_color'] ?? '#d8afe1';
+    $variables['link_color'] = $colors['link_color'] ?? '#733388';
+
+  } else {
+    \Drupal::logger('nocache_errors')->debug('preprocess_html: Not an error page, is_error_page not set.');
+  }
+}
+
+/**
+ * Helper function to determine the HTTP status code for the current page.
+ *
+ * @return int|null
+ *   The HTTP status code if it's an error, otherwise NULL.
+ */
+function nocache_errors_get_status_code(): ?int {
+  $request = \Drupal::request();
+  $exception = $request->attributes->get('exception');
+  $statusCode = 0;
+
+  if ($exception instanceof HttpExceptionInterface) {
+    $statusCode = $exception->getStatusCode();
+  }
+  // As a fallback for non-exception error pages (like visiting /system/404 directly).
+  else {
+    $route_name = \Drupal::routeMatch()->getRouteName();
+    switch ($route_name) {
+      case 'system.401': $statusCode = 401; break;
+      case 'system.403': $statusCode = 403; break;
+      case 'system.404': $statusCode = 404; break;
+    }
+  }
+
+  // If it's an unhandled exception, it's a 500.
+  if ($statusCode === 0 && $exception) {
+    $statusCode = 500;
+  }
+
+  return ($statusCode >= 400 && $statusCode < 600) ? $statusCode : NULL;
+}
