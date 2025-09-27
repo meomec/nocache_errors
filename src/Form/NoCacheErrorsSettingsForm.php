@@ -18,10 +18,16 @@ class NoCacheErrorsSettingsForm extends ConfigFormBase {
   public function buildForm(array $form, FormStateInterface $form_state): array {
     $config = $this->config('nocache_errors.settings');
 
+    $form['tabs'] = [
+      '#type' => 'vertical_tabs',
+      '#default_tab' => 'general',
+    ];
+
     // Section Paramètres généraux
     $form['general'] = [
       '#type' => 'details',
       '#title' => $this->t('Paramètres généraux'),
+      '#group' => 'tabs',
       '#open' => TRUE,
     ];
 
@@ -36,6 +42,7 @@ class NoCacheErrorsSettingsForm extends ConfigFormBase {
     $form['robots'] = [
       '#type' => 'details',
       '#title' => $this->t('Protection contre les robots'),
+      '#group' => 'tabs',
       '#open' => TRUE,
     ];
 
@@ -63,6 +70,7 @@ class NoCacheErrorsSettingsForm extends ConfigFormBase {
     $form['appearance'] = [
       '#type' => 'details',
       '#title' => $this->t('Apparence'),
+      '#group' => 'tabs',
       '#open' => TRUE,
     ];
 
@@ -71,6 +79,13 @@ class NoCacheErrorsSettingsForm extends ConfigFormBase {
       '#title' => $this->t('Chemin du logo'),
       '#default_value' => $config->get('logo_path'),
       '#description' => $this->t('Chemin vers le logo à afficher sur les pages d\'erreur. Laissez vide pour utiliser le logo du thème.'),
+    ];
+
+    $form['appearance']['google_fonts_url'] = [
+      '#type' => 'textfield',
+      '#title' => $this->t('URL Google Fonts'),
+      '#default_value' => $config->get('google_fonts_url') ?: 'https://fonts.googleapis.com/css2?family=Roboto:wght@400;700&display=swap',
+      '#description' => $this->t('URL de la police Google Fonts à utiliser sur les pages d\'erreur. Laissez vide pour désactiver. Exemple: https://fonts.googleapis.com/css2?family=Roboto:wght@400;700&display=swap'),
     ];
 
     $form['appearance']['colors'] = [
@@ -107,6 +122,7 @@ class NoCacheErrorsSettingsForm extends ConfigFormBase {
     $form['errors'] = [
       '#type' => 'details',
       '#title' => $this->t('Messages d\'erreur'),
+      '#group' => 'tabs',
       '#open' => TRUE,
     ];
 
@@ -175,6 +191,7 @@ class NoCacheErrorsSettingsForm extends ConfigFormBase {
 
     // Apparence
     $config->set('logo_path', $form_state->getValue('logo_path'));
+    $config->set('google_fonts_url', $form_state->getValue('google_fonts_url'));
 
     // Couleurs
     $config

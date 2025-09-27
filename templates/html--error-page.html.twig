@@ -9,11 +9,13 @@
   <title>{{ head_title }}</title>
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <style>
-    @import url('https://fonts.googleapis.com/css2?family=SUSE:wght@100..800&display=swap');
+    {% if google_fonts_url %}
+      @import url('{{ google_fonts_url }}');
+    {% endif %}
     body {
       background: {{ background_color }};
       color: {{ text_color }};
-      font: 16px 'Suse', sans-serif;
+      font: 16px 'SUSE', sans-serif;
       font-weight: 600;
       margin: 0;
       height: 100%;

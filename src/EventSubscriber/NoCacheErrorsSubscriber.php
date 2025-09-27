@@ -91,6 +91,7 @@ class NoCacheErrorsSubscriber implements EventSubscriberInterface {
       '#text_color' => $config->get('colors.text_color') ?: '#e3ffb8',
       '#link_color' => $config->get('colors.link_color') ?: '#733388',
       '#title_shadow_color' => $config->get('colors.title_shadow_color') ?: '#d8afe1',
+      '#google_fonts_url' => $config->get('google_fonts_url') ?: 'https://fonts.googleapis.com/css2?family=Roboto:wght@400;700&display=swap',
       '#cache' => ['max-age' => 0],
     ];
 
