@@ -41,7 +41,7 @@ Un module Drupal pour empêcher la mise en cache des pages d'erreur, bloquer les
 ## Pourquoi utiliser ce module ?
 
 La mise en cache des pages d'erreur peut poser problème :
-- Une page `404 Not Found` mise en cache peut continuer à être servie même après que la page a été créée.
+- Une page `404 Not Found` mise en cache peut continuer à être servie même après que la page a été créée mais surtout fait gonfler la base (cache_page) démeusurement.
 - Une page `500 Server Error` mise en cache peut masquer la résolution d'un bug.
 
 Ce module résout ce problème en s'assurant que les erreurs ne sont jamais mises en cache. De plus, en bloquant les robots malveillants, vous protégez les ressources de votre serveur. Enfin, il vous offre un contrôle esthétique et fonctionnel complet sur l'apparence de vos pages d'erreur, améliorant l'expérience utilisateur même en cas de problème.
@@ -54,17 +54,18 @@ Ce module résout ce problème en s'assurant que les erreurs ne sont jamais mise
     ddev drush en nocache_errors -y
     ```
 3.  **Intégration du template d'erreur** : Copiez le fichier `html--error-page.html.twig` depuis le module (`modules/custom/nocache_errors/templates/html--error-page.html.twig`) vers le dossier `templates` de votre thème (par exemple `web/themes/custom/votre_theme/templates/html--error-page.html.twig`).
-4.  **Intégration du `html.html.twig` du thème** : Copiez le fichier `html.html.twig` depuis le module (`modules/custom/nocache_errors/templates/html.html.twig`) vers le dossier `templates` de votre thème (par exemple `web/themes/custom/votre_theme/templates/html.html.twig`). Ce fichier contient la logique conditionnelle nécessaire.
 
 ## Configuration
 
 1.  Rendez-vous sur la page de configuration : `Administration > Configuration > Système > No Cache Errors settings` (ou via l'URL `/admin/config/system/nocache-errors`).
-2.  **Section "Features"** :
+2.  **Section "Paramètres généraux"** :
     *   Activez/désactivez la désactivation du cache sur erreur.
+3.  **Section "Protection contre les robots"** :
+    *   Ajoutez les `User-Agent` à bloquer (un par ligne).
     *   Activez/désactivez le blocage des robots.
-    *   Spécifiez un chemin de logo personnalisé pour les pages d'erreur.
-3.  **Section "Blocked robots"** : Ajoutez les `User-Agent` à bloquer (un par ligne).
-4.  **Section "Error Page Color Settings"** : Configurez les couleurs (fond, texte, ombre du titre, liens) en utilisant des codes hexadécimaux.
-5.  **Section "Custom Error Page Content"** : Pour chaque code d'erreur (401, 403, 404, 500, 503), personnalisez le titre et le message affichés.
+5.  **Section "Apparence"** :
+   *   Configurez les couleurs (fond, texte, ombre du titre, liens) en utilisant des codes hexadécimaux.
+   *   Spécifiez un chemin de logo personnalisé pour les pages d'erreur.
+7.  **Section "Messages d'erreur"** : Pour chaque code d'erreur (401, 403, 404, 500, 503), personnalisez le titre et le message affichés.
 
 ---
