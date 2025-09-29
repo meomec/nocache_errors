@@ -1,0 +1,115 @@
+msgid ""
+msgstr ""
+"Project-Id-Version: Drupal 11\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n > 1);\n"
+
+msgid "General settings"
+msgstr "Paramètres généraux"
+
+msgid "Disable cache for error pages"
+msgstr "Désactiver le cache pour les pages d\'erreur"
+
+msgid "If enabled, error pages will never be cached."
+msgstr "Si activé, les pages d\'erreur ne seront jamais mises en cache."
+
+msgid "Robot protection"
+msgstr "Protection contre les robots"
+
+msgid "Block malicious robots"
+msgstr "Bloquer les robots malveillants"
+
+msgid "If enabled, robots listed below will be blocked."
+msgstr "Si activé, les robots listés ci-dessous seront bloqués."
+
+msgid "List of robots to block"
+msgstr "Liste des robots à bloquer"
+
+msgid "One robot per line. Names are case-sensitive. Example: AhrefsBot"
+msgstr "Un robot par ligne. Les noms sont sensibles à la casse. Exemple : AhrefsBot"
+
+msgid "Appearance"
+msgstr "Apparence"
+
+msgid "Logo path"
+msgstr "Chemin du logo"
+
+msgid "Path to the logo to display on error pages. Leave empty to use the theme's logo."
+msgstr "Chemin vers le logo à afficher sur les pages d\'erreur. Laissez vide pour utiliser le logo du thème."
+
+msgid "Google Fonts URL"
+msgstr "URL Google Fonts"
+
+msgid "URL of the Google Fonts to use on error pages. Leave empty to disable. Example: https://fonts.googleapis.com/css2?family=Roboto:wght@400;700&display=swap"
+msgstr "URL de la police Google Fonts à utiliser sur les pages d\'erreur. Laissez vide pour désactiver. Exemple: https://fonts.googleapis.com/css2?family=Roboto:wght@400;700&display=swap"
+
+msgid "Colors"
+msgstr "Couleurs"
+
+msgid "Background color"
+msgstr "Couleur de fond"
+
+msgid "Title color"
+msgstr "Couleur du titre"
+
+msgid "Text color"
+msgstr "Couleur du texte"
+
+msgid "Title shadow color"
+msgstr "Couleur de l'ombre du titre"
+
+msgid "Error messages"
+msgstr "Messages d\'erreur"
+
+msgid "Error @code"
+msgstr "Erreur @code"
+
+msgid "Title"
+msgstr "Titre"
+
+msgid "Leave empty to use the default title."
+msgstr "Laissez vide pour utiliser le titre par défaut."
+
+msgid "Message"
+msgstr "Message"
+
+msgid "Leave empty to use the default message."
+msgstr "Laissez vide pour utiliser le message par défaut."
+
+msgid "Unauthorized access"
+msgstr "Accès non autorisé"
+
+msgid "You are not authorized to access this resource. Please log in or check your credentials."
+msgstr "Vous n\'êtes pas autorisé à accéder à cette ressource. Veuillez vous connecter ou vérifier vos identifiants."
+
+msgid "Access denied"
+msgstr "Accès refusé"
+
+msgid "You do not have permission to access this page."
+msgstr "Vous n\'avez pas la permission d\'accéder à cette page."
+
+msgid "Page not found"
+msgstr "Page introuvable"
+
+msgid "The page you are looking for does not exist or has been moved."
+msgstr "La page que vous recherchez n\'existe pas ou a été déplacée."
+
+msgid "Internal server error"
+msgstr "Erreur interne du serveur"
+
+msgid "An unexpected error occurred on the server. Please try again later."
+msgstr "Une erreur inattendue est survenue sur le serveur. Veuillez réessayer plus tard."
+
+msgid "Service unavailable"
+msgstr "Service indisponible"
+
+msgid "The service is temporarily unavailable due to maintenance or overload. Please try again in a few moments."
+msgstr "Le service est temporairement indisponible en raison d\'une maintenance ou d\'une surcharge. Veuillez réessayer dans quelques instants."
+
+msgid "Unauthorized robot."
+msgstr "Robot non autorisé."
+
+msgid "Robot blocked: "
+msgstr "Robot bloqué : "

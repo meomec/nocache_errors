@@ -15,39 +15,31 @@
     body {
       background: {{ background_color }};
       color: {{ text_color }};
-      font: 16px 'SUSE', sans-serif;
+      font: 16px '{{ font_name }}', sans-serif;
       font-weight: 600;
+      height: 100%;
       margin: 0;
-      height: 100%;
-    }
-    .content-wrapper {
+      padding-top: 3rem;
       text-align: center;
-      height: 100%;
-      display: flex;
-      justify-content: center;
-      align-items: center;
-    }
-    .content {
-      width: 100%;
     }
     .content .title {
       font-size: 6rem;
       font-weight: 900;
-      text-shadow: 4px 4px 0px {{ title_shadow_color }};
+      color: {{ title_color }};
       margin: 0 0 2rem 0;
+      text-shadow: 4px 4px 0px {{ title_shadow_color }};
     }
     .content p.text {
+      background-color: {{ background_color }};
+      color: {{ text_color }};
       font-size: 1.5rem;
       font-weight: 600;
-      margin: 0;
-      background-color: {{ background_color }};
-      color: {{ link_color }};
-      padding: 2rem 4rem;
       margin: auto;
+      padding: 2rem 4rem;
       width: fit-content;
     }
     .content p.text a {
-      color: {{ link_color }};
+      color: {{ text_color }};
     }
     @media (max-device-width: 360px) {
       .content .title {

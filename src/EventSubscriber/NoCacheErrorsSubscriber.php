@@ -36,7 +36,42 @@ class NoCacheErrorsSubscriber implements EventSubscriberInterface {
   public static function getSubscribedEvents(): array {
     return [
       KernelEvents::EXCEPTION => ['onException', 50],
-      KernelEvents::REQUEST => ['onRequest', 50],  // Ajout de l'événement REQUEST
+      KernelEvents::REQUEST => ['onRequest', 50],  // Added REQUEST event
+    ];
+  }
+
+  public static function getDefaultErrorData(): array {
+    return [
+      401 => [
+        'title' => t('Unauthorized access'),
+        'message' => t('You are not authorized to access this resource. Please log in or check your credentials.'),
+        'log_message' => '[401] Unauthorized access to: @url',
+      ],
+      403 => [
+        'title' => t('Access denied'),
+        'message' => t('You do not have permission to access this page.'),
+        'log_message' => '[403] Access denied to: @url',
+      ],
+      404 => [
+        'title' => t('Page not found'),
+        'message' => t('The page you are looking for does not exist or has been moved.'),
+        'log_message' => '[404] Unknown URL: @url',
+      ],
+      500 => [
+        'title' => t('Internal server error'),
+        'message' => t('An unexpected error occurred on the server. Please try again later.'),
+        'log_message' => '[500] Server error on: @url - @message',
+      ],
+      503 => [
+        'title' => t('Service unavailable'),
+        'message' => t('The service is temporarily unavailable due to maintenance or overload. Please try again in a few moments.'),
+        'log_message' => '[503] Service unavailable for: @url',
+      ],
+      'bot' => [
+        'title' => t('Access denied'),
+        'message' => t('Unauthorized robot.'),
+        'log_message' => '[BOT] Robot blocked (@bot) on: @url (@ip)',
+      ],
     ];
   }
 
@@ -44,7 +79,7 @@ class NoCacheErrorsSubscriber implements EventSubscriberInterface {
     $exception = $event->getThrowable();
     $statusCode = $this->getStatusCode($exception);
 
-    // Ne traiter que les erreurs 4xx et 5xx
+    // Only handle 4xx and 5xx errors
     if ($statusCode < 400) {
       return;
     }
@@ -52,16 +87,11 @@ class NoCacheErrorsSubscriber implements EventSubscriberInterface {
     $config = $this->configFactory->get('nocache_errors.settings');
     $uri = $event->getRequest()->getRequestUri();
 
-    // Logger l'erreur
+    // Log the error
     $this->logError($statusCode, $uri, $exception);
 
-    // Préparer la réponse
-    $response = $this->buildErrorResponse($statusCode, $config, $exception);
-
-    // Désactiver le cache si configuré
-    if ($config->get('error_nocache_enabled')) {
-      $this->killSwitch->trigger();
-    }
+    // Prepare the response
+    $response = $this->buildErrorResponse($statusCode, $config, $exception, $event->getRequest());
 
     $event->setResponse($response);
   }
@@ -76,78 +106,59 @@ class NoCacheErrorsSubscriber implements EventSubscriberInterface {
       : 500;
   }
 
-  protected function buildErrorResponse(int $statusCode, $config, \Throwable $exception): Response {
-    $default_error_data = $this->getDefaultErrorData();
+  protected function buildErrorResponse(int $statusCode, $config, \Throwable $exception, $request): Response {
+    $default_error_data = self::getDefaultErrorData();
+    $font = $config->get('font');
+
+    // Détecter si c'est un robot bloqué
+    $isBlockedBot = strpos($exception->getMessage(), 'Robot blocked:') !== false;
+    $messageKey = $isBlockedBot ? 'bot' : $statusCode;
 
     $build = [
       '#theme' => 'html__error_page',
       '#status_code' => $statusCode,
-      '#message' => $config->get("errors.{$statusCode}.message")
-        ?: ($default_error_data[$statusCode]['message'] ?? $exception->getMessage()),
-      '#head_title' => $config->get("errors.{$statusCode}.title")
-        ?: ($default_error_data[$statusCode]['title'] ?? 'Error ' . $statusCode),
+      '#message' => $config->get("errors.{$messageKey}.message")
+        ?: ($default_error_data[$messageKey]['message'] ?? $exception->getMessage()),
+      '#head_title' => $config->get("errors.{$messageKey}.title")
+        ?: ($default_error_data[$messageKey]['title'] ?? 'Error ' . $statusCode),
       '#logo_path' => $config->get('logo_path') ?: theme_get_setting('logo.url'),
       '#background_color' => $config->get('colors.background_color') ?: '#ffd1ca',
-      '#text_color' => $config->get('colors.text_color') ?: '#e3ffb8',
-      '#link_color' => $config->get('colors.link_color') ?: '#733388',
+      '#title_color' => $config->get('colors.title_color') ?: '#e3ffb8',
+      '#text_color' => $config->get('colors.text_color') ?: '#733388',
       '#title_shadow_color' => $config->get('colors.title_shadow_color') ?: '#d8afe1',
-      '#google_fonts_url' => $config->get('google_fonts_url') ?: 'https://fonts.googleapis.com/css2?family=Roboto:wght@400;700&display=swap',
-      '#cache' => ['max-age' => 0],
+      '#font_name' => $font['font_name'] ?? NULL,
+      '#google_fonts_url' => $font['google_fonts_url'] ?? NULL,
+      '#cache' => [
+          'max-age' => 0,
+          'contexts' => ['url.path'],
+          'tags' => ['nocache_errors:' . $statusCode],
+      ],
     ];
 
-    $response = new Response();
-    $response->setContent($this->renderer->renderRoot($build));
-    $response->setStatusCode($statusCode);
+    $response = new Response(
+        $this->renderer->renderRoot($build),
+        $statusCode
+    );
+
+    // Ajouter les en-têtes anti-cache
+    $response->headers->set('Cache-Control', 'no-cache, no-store, must-revalidate');
+    $response->headers->set('Pragma', 'no-cache');
+    $response->headers->set('Expires', '0');
 
     return $response;
   }
 
-  protected function getDefaultErrorData(): array {
-    return [
-      401 => [
-        'title' => t('Accès non autorisé'),
-        'message' => t('Vous n\'êtes pas autorisé à accéder à cette ressource. Veuillez vous connecter ou vérifier vos identifiants.'),
-        'log_message' => '[401] Accès non autorisé à : @url',
-      ],
-      403 => [
-        'title' => t('Accès refusé'),
-        'message' => t('Vous n\'avez pas la permission d\'accéder à cette page.'),
-        'log_message' => '[403] Accès refusé à : @url',
-      ],
-      404 => [
-        'title' => t('Page introuvable'),
-        'message' => t('La page que vous recherchez n\'existe pas ou a été déplacée.'),
-        'log_message' => '[404] URL inconnue : @url',
-      ],
-      500 => [
-        'title' => t('Erreur interne du serveur'),
-        'message' => t('Une erreur inattendue est survenue sur le serveur. Veuillez réessayer plus tard.'),
-        'log_message' => '[500] Erreur serveur sur : @url - @message',
-      ],
-      503 => [
-        'title' => t('Service indisponible'),
-        'message' => t('Le service est temporairement indisponible en raison d\'une maintenance ou d\'une surcharge. Veuillez réessayer dans quelques instants.'),
-        'log_message' => '[503] Service indisponible pour : @url',
-      ],
-      'bot' => [
-        'title' => t('Accès refusé'),
-        'message' => t('Robot non autorisé.'),
-        'log_message' => '[BOT] Robot bloqué (@bot) sur : @url (@ip)',
-      ],
-    ];
-  }
-
   protected function logError(int $statusCode, string $uri, \Throwable $exception): void {
-    $default_error_data = $this->getDefaultErrorData();
+    $default_error_data = self::getDefaultErrorData();
 
-    // Logging de l'erreur
+    // Logging the error
     $log_context = ['@url' => $uri];
     if ($statusCode === 500) {
       $log_context['@message'] = $exception->getMessage();
     }
 
     $log_level = ($statusCode === 500) ? 'error' : 'warning';
-    $log_message = $default_error_data[$statusCode]['log_message'] ?? 'Erreur @code sur : @url';
+    $log_message = $default_error_data[$statusCode]['log_message'] ?? 'Error @code on: @url';
     \Drupal::logger('nocache_errors')->{$log_level}($log_message, $log_context);
   }
 
@@ -179,50 +190,35 @@ class NoCacheErrorsSubscriber implements EventSubscriberInterface {
   }
 
   public function onRequest(RequestEvent $event): void {
-    if (!$event->isMainRequest()) {
-      return;
-    }
-
     $config = $this->configFactory->get('nocache_errors.settings');
+
+    // Sortir immédiatement si le blocage des robots n'est pas activé
     if (!$config->get('robot_blocking_enabled')) {
-      return;
+        return;
     }
 
     $userAgent = $event->getRequest()->headers->get('User-Agent');
     if (empty($userAgent)) {
-      return;
+        return;
     }
 
+    // Utiliser getBlockedRobots() au lieu de parser la config à chaque fois
     foreach ($this->getBlockedRobots() as $robot) {
-      if (preg_match('/' . preg_quote($robot, '/') . '/i', $userAgent)) {
-        // On désactive TOUJOURS le cache pour les robots
-        $this->killSwitch->trigger();
+        if (strpos($userAgent, $robot) !== false) {
+            // Log simplifié avec uniquement l'User-Agent
+            \Drupal::logger('nocache_errors')->warning('Robot blocked: @agent', [
+                '@agent' => $userAgent
+            ]);
 
-        // On log avec un format unifié
-        $uri = $event->getRequest()->getRequestUri();
-        $ip = $event->getRequest()->getClientIp();
-
-        \Drupal::logger('nocache_errors')->warning('[BOT] Robot bloqué : @bot sur @url (@ip)', [
-          '@bot' => $userAgent,
-          '@url' => $uri,
-          '@ip' => $ip,
-        ]);
-
-        // On utilise notre template d'erreur personnalisé
-        $response = $this->buildErrorResponse(
-          403,
-          $config,
-          new \Exception('Robot bloqué : ' . $userAgent)
-        );
-
-        // On ajoute les en-têtes anti-cache
-        $response->headers->set('Cache-Control', 'no-cache, no-store, must-revalidate');
-        $response->headers->set('Pragma', 'no-cache');
-        $response->headers->set('Expires', '0');
-
-        $event->setResponse($response);
-        return;
-      }
+            $response = $this->buildErrorResponse(
+                403,
+                $config,
+                new \Exception('Robot blocked: ' . $userAgent),
+                $event->getRequest()
+            );
+            $event->setResponse($response);
+            break;
+        }
     }
   }
 

@@ -1,0 +1,96 @@
+nocache_errors.settings:
+  type: config_object
+  label: 'No Cache Errors settings'
+  mapping:
+    error_nocache_enabled:
+      type: boolean
+      label: 'Disable cache for error pages'
+    robot_blocking_enabled:
+      type: boolean
+      label: 'Block malicious robots'
+    blocked_robots:
+      type: text
+      label: 'List of robots to block'
+    logo_path:
+      type: string
+      label: 'Logo path'
+    font:
+      type: mapping
+      label: 'Font settings'
+      mapping:
+        google_fonts_url:
+          type: string
+          label: 'Google Fonts URL'
+        font_name:
+          type: string
+          label: 'Font name'
+    colors:
+      type: mapping
+      label: 'Colors settings'
+      mapping:
+        background_color:
+          type: string
+          label: 'Background color'
+        title_color:
+          type: string
+          label: 'Title color'
+        text_color:
+          type: string
+          label: 'Text color'
+        title_shadow_color:
+          type: string
+          label: 'Title shadow color'
+    errors:
+      type: mapping
+      label: 'Error messages settings'
+      mapping:
+        401:
+          type: mapping
+          label: 'Error 401 settings'
+          mapping:
+            title:
+              type: string
+              label: 'Title'
+            message:
+              type: text
+              label: 'Message'
+        403:
+          type: mapping
+          label: 'Error 403 settings'
+          mapping:
+            title:
+              type: string
+              label: 'Title'
+            message:
+              type: text
+              label: 'Message'
+        404:
+          type: mapping
+          label: 'Error 404 settings'
+          mapping:
+            title:
+              type: string
+              label: 'Title'
+            message:
+              type: text
+              label: 'Message'
+        500:
+          type: mapping
+          label: 'Error 500 settings'
+          mapping:
+            title:
+              type: string
+              label: 'Title'
+            message:
+              type: text
+              label: 'Message'
+        503:
+          type: mapping
+          label: 'Error 503 settings'
+          mapping:
+            title:
+              type: string
+              label: 'Title'
+            message:
+              type: text
+              label: 'Message'

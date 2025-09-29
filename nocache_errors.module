@@ -6,129 +6,8 @@
  */
 
 use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
-
-/**
- * Implements hook_theme_suggestions_html().
- */
-function nocache_errors_theme_suggestions_html(array $variables) {
-  $suggestions = [];
-  $statusCode = nocache_errors_get_status_code();
-
-  if ($statusCode) {
-    $suggestions[] = 'html__error_page';
-  }
-
-  return $suggestions;
-}
-
-/**
- * Implements hook_preprocess_html().
- */
-function nocache_errors_preprocess_html(array &$variables) {
-  $statusCode = nocache_errors_get_status_code();
-  // Supprimer cette ligne de debug
-  // \Drupal::logger('nocache_errors')->debug('preprocess_html: Status code detected: @code', ['@code' => $statusCode ?? 'NULL']);
-
-  if ($statusCode) {
-    $config = \Drupal::config('nocache_errors.settings');
-    $site_config = \Drupal::config('system.site');
-
-    // Define default messages matching the form's defaults.
-    $default_error_data = [
-      401 => [
-        'title' => t('Accès non autorisé'),
-        'message' => t('Vous n\'êtes pas autorisé à accéder à cette ressource. Veuillez vous connecter ou vérifier vos identifiants.'),
-      ],
-      403 => [
-        'title' => t('Accès refusé'),
-        'message' => t('Vous n\'avez pas la permission d\'accéder à cette page.'),
-      ],
-      404 => [
-        'title' => t('Page introuvable'),
-        'message' => t('La page que vous recherchez n\'existe pas ou a été déplacée.'),
-      ],
-      500 => [
-        'title' => t('Erreur interne du serveur'),
-        'message' => t('Une erreur inattendue est survenue sur le serveur. Veuillez réessayer plus tard.'),
-      ],
-      503 => [
-        'title' => t('Service indisponible'),
-        'message' => t('Le service est temporairement indisponible en raison d\'une maintenance ou d\'une surcharge. Veuillez réessayer dans quelques instants.'),
-      ],
-    ];
-
-    // Get configured title and message for the specific code, with fallbacks.
-    $default_title = $default_error_data[$statusCode]['title'] ?? 'Error ' . $statusCode;
-    $default_message = $default_error_data[$statusCode]['message'] ?? 'An unexpected error has occurred.';
-
-    // Utiliser la config ou les valeurs par défaut
-    $title = $config->get("errors.{$statusCode}.title") ?: $default_title;
-    $message = $config->get("errors.{$statusCode}.message") ?: $default_message;
-
-    // Get logo path from configuration, or fall back to the active theme's settings.
-    $configured_logo_path = $config->get('logo_path');
-    $logo_path = $configured_logo_path ?: theme_get_setting('logo.url');
-
-    // Set variables for the template.
-    $variables['head_title'] = $site_config->get('name') . ' | ' . $title;
-    $variables['status_code'] = $statusCode;
-    $variables['message'] = $message;
-    $variables['logo_path'] = $logo_path;
-    $variables['site_name'] = $site_config->get('name');
-    $variables['langcode'] = \Drupal::languageManager()->getCurrentLanguage()->getId();
-
-    // Set the flag for the theme's html.html.twig.
-    $variables['is_error_page'] = TRUE;
-    //\Drupal::logger('nocache_errors')->debug('preprocess_html: is_error_page set to TRUE.');
-
-    // Pass color variables directly to the template.
-    $colors = $config->get('colors');
-    $variables['background_color'] = $colors['background_color'] ?? '#ffd1ca';
-    $variables['text_color'] = $colors['text_color'] ?? '#e3ffb8';
-    $variables['title_shadow_color'] = $colors['title_shadow_color'] ?? '#d8afe1';
-    $variables['link_color'] = $colors['link_color'] ?? '#733388';
-
-  } else {
-    //\Drupal::logger('nocache_errors')->debug('preprocess_html: Not an error page, is_error_page not set.');
-  }
-}
-
-/**
- * Helper function to determine the HTTP status code for the current page.
- *
- * @return int|null
- *   The HTTP status code if it's an error, otherwise NULL.
- */
-function nocache_errors_get_status_code(): ?int {
-  $request = \Drupal::request();
-  $exception = $request->attributes->get('exception');
-  $statusCode = 0;
-
-  // Vérifie d'abord si c'est une erreur de route non trouvée
-  if ($exception instanceof \Symfony\Component\HttpKernel\Exception\NotFoundHttpException) {
-    return 404;
-  }
-
-  if ($exception instanceof HttpExceptionInterface) {
-    $statusCode = $exception->getStatusCode();
-  }
-  // Fallback pour les pages d'erreur directes
-  else {
-    $route_name = \Drupal::routeMatch()->getRouteName();
-    switch ($route_name) {
-      case 'system.401': $statusCode = 401; break;
-      case 'system.403': $statusCode = 403; break;
-      case 'system.404': $statusCode = 404; break;
-    }
-  }
-
-  // Si c'est une exception non gérée
-  if ($statusCode === 0 && $exception) {
-    $statusCode = 500;
-  }
-
-  return ($statusCode >= 400 && $statusCode < 600) ? $statusCode : NULL;
-}
+use Drupal\Core\Template\Attribute;
+use Drupal\nocache_errors\EventSubscriber\NoCacheErrorsSubscriber;
 
 /**
  * Implements hook_theme().
@@ -142,11 +21,130 @@ function nocache_errors_theme() {
         'message' => NULL,
         'head_title' => NULL,
         'logo_path' => NULL,
-        'background_color' => '#ffd1ca',
-        'text_color' => '#e3ffb8',
-        'link_color' => '#733388',
-        'title_shadow_color' => '#d8afe1',
+        'background_color' => NULL,
+        'text_color' => NULL,
+        'link_color' => NULL,
+        'title_shadow_color' => NULL,
+        'google_fonts_url' => NULL,
+        'font_name' => NULL,
+        'site_name' => NULL,
+        'langcode' => NULL,
+        'is_error_page' => NULL,
       ],
     ],
   ];
+}
+
+/**
+ * Implements hook_theme_suggestions_html().
+ */
+function nocache_errors_theme_suggestions_html(array $variables) {
+  $suggestions = [];
+  if (nocache_errors_get_status_code()) {
+    $suggestions[] = 'html__error_page';
+  }
+  return $suggestions;
+}
+
+/**
+ * Implements hook_preprocess_html().
+ */
+function nocache_errors_preprocess_html(array &$variables) {
+  $statusCode = nocache_errors_get_status_code();
+
+  if ($statusCode) {
+    $config = \Drupal::config('nocache_errors.settings');
+    $site_config = \Drupal::config('system.site');
+
+    // Préparation des variables de base
+    _nocache_errors_prepare_basic_variables($variables, $statusCode, $site_config);
+
+    // Préparation des variables de police et couleurs
+    _nocache_errors_prepare_theme_variables($variables, $config);
+
+    // Préparation du contenu de la page d'erreur
+    _nocache_errors_prepare_error_content($variables, $statusCode, $config, $site_config);
+  }
+}
+
+/**
+ * Prépare les variables de base pour la page d'erreur.
+ */
+function _nocache_errors_prepare_basic_variables(array &$variables, int $statusCode, $site_config) {
+  $variables['status_code'] = $statusCode;
+  $variables['is_error_page'] = TRUE;
+  $variables['site_name'] = $site_config->get('name');
+  $variables['langcode'] = \Drupal::languageManager()->getCurrentLanguage()->getId();
+}
+
+/**
+ * Prépare les variables de thème (polices et couleurs).
+ */
+function _nocache_errors_prepare_theme_variables(array &$variables, $config) {
+  // Police
+  $font = $config->get('font');
+  $variables['font_name'] = $font['font_name'] ?? NULL;
+  $variables['google_fonts_url'] = $font['google_fonts_url'] ?? NULL;
+
+  // Utiliser les couleurs par défaut du Subscriber
+  $colors = $config->get('colors');
+  $variables['background_color'] = $colors['background_color'] ?? '#ffd1ca';
+  $variables['title_color'] = $colors['title_color'] ?? '#e3ffb8';
+  $variables['text_color'] = $colors['text_color'] ?? '#733388';
+  $variables['title_shadow_color'] = $colors['title_shadow_color'] ?? '#d8afe1';
+}
+
+/**
+ * Prépare le contenu de la page d'erreur.
+ */
+function _nocache_errors_prepare_error_content(array &$variables, int $statusCode, $config, $site_config) {
+  // Utiliser les messages par défaut du Subscriber
+  $default_messages = NoCacheErrorsSubscriber::getDefaultErrorData();
+
+  // Récupération du titre et message
+  $error_data = $default_messages[$statusCode] ?? ['title' => "Error $statusCode", 'message' => 'An error occurred.'];
+  $title = $config->get("errors.$statusCode.title") ?: $error_data['title'];
+  $message = $config->get("errors.$statusCode.message") ?: $error_data['message'];
+
+  // Logo
+  $logo_path = $config->get('logo_path') ?: theme_get_setting('logo.url');
+
+  // Assignation des variables
+  $variables['head_title'] = $site_config->get('name') . ' | ' . $title;
+  $variables['message'] = $message;
+  $variables['logo_path'] = $logo_path;
+}
+
+/**
+ * Détermine le code de statut HTTP pour la page courante.
+ */
+function nocache_errors_get_status_code(): ?int {
+  $request = \Drupal::request();
+  $exception = \Drupal::request()->attributes->get('exception');
+  $statusCode = 0;
+
+  // First check if it's a route not found error
+  if ($exception instanceof \Symfony\Component\HttpKernel\Exception\NotFoundHttpException) {
+    return 404;
+  }
+
+  if ($exception instanceof HttpExceptionInterface) {
+    $statusCode = $exception->getStatusCode();
+  }
+  // Fallback for direct error pages
+  else {
+    $route_name = \Drupal::routeMatch()->getRouteName();
+    switch ($route_name) {
+      case 'system.401': $statusCode = 401; break;
+      case 'system.403': $statusCode = 403; break;
+      case 'system.404': $statusCode = 404; break;
+    }
+  }
+
+  // If it's an unhandled exception
+  if ($statusCode === 0 && $exception) {
+    $statusCode = 500;
+  }
+
+  return ($statusCode >= 400 && $statusCode < 600) ? $statusCode : NULL;
 }
