@@ -15,6 +15,11 @@ Un module Drupal pour empêcher la mise en cache des pages d'erreur, bloquer les
     * Mise en cache optimisée de la liste des robots
     * Logging détaillé des tentatives d'accès avec IP
 
+*   **Contrôle de cache par URL** :
+    *   Désactive la mise en cache pour des URLs spécifiques ou des motifs d'URL définis par l'administrateur.
+    *   Utilise des expressions régulières pour une flexibilité maximale.
+    *   Applique les en-têtes `no-cache` pour garantir que ces pages ne sont jamais mises en cache.
+
 *   **Pages d'erreur personnalisées** :
     * Contrôle total sur le rendu HTML des pages d'erreur (4xx/5xx)
     * Titres et messages configurables pour chaque code d'erreur (401, 403, 404, 500, 503)
@@ -63,6 +68,8 @@ Ce module résout ce problème en s'assurant que les erreurs ne sont jamais mise
 3.  **Section "Protection contre les robots"** :
     *   Ajoutez les `User-Agent` à bloquer (un par ligne).
     *   Activez/désactivez le blocage des robots.
+4.  **Section "Cache Control"** :
+    *   Listez les motifs d'expressions régulières (un par ligne) pour les URLs dont la mise en cache doit être désactivée. Par exemple, `^/search.*` pour toutes les pages commençant par `/search`.
 5.  **Section "Apparence"** :
    *   Configurez les couleurs (fond, texte, ombre du titre, liens) en utilisant des codes hexadécimaux.
    *   Spécifiez un chemin de logo personnalisé pour les pages d'erreur.

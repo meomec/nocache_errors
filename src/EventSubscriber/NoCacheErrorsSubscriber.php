@@ -20,6 +20,7 @@ class NoCacheErrorsSubscriber implements EventSubscriberInterface {
   protected RendererInterface $renderer;
   protected CacheBackendInterface $cache;
   protected array $blockedRobots = [];
+  protected array $noCacheUrlPatterns = [];
 
   public function __construct(
     KillSwitch $killSwitch,
@@ -189,7 +190,56 @@ class NoCacheErrorsSubscriber implements EventSubscriberInterface {
     return $this->blockedRobots;
   }
 
+  protected function getNoCacheUrlPatterns(): array {
+    if (!empty($this->noCacheUrlPatterns)) {
+      return $this->noCacheUrlPatterns;
+    }
+
+    $cacheId = 'nocache_errors.nocache_url_patterns';
+
+    if ($cache = $this->cache->get($cacheId)) {
+      $this->noCacheUrlPatterns = $cache->data;
+      return $this->noCacheUrlPatterns;
+    }
+
+    $config = $this->configFactory->get('nocache_errors.settings');
+    $patterns = explode("\n", $config->get('nocache_url_patterns') ?? '');
+
+    $this->noCacheUrlPatterns = array_values(array_filter(array_map('trim', $patterns)));
+
+    $this->cache->set($cacheId, $this->noCacheUrlPatterns, CacheBackendInterface::CACHE_PERMANENT, ['config:nocache_errors.settings']);
+
+    return $this->noCacheUrlPatterns;
+  }
+
   public function onRequest(RequestEvent $event): void {
+    if (!$event->isMainRequest()) {
+      return;
+    }
+
+    $request = $event->getRequest();
+    $uri = $request->getRequestUri();
+
+    // Check for URL patterns to never cache.
+    foreach ($this->getNoCacheUrlPatterns() as $pattern) {
+      if (!empty($pattern) && preg_match('#' . $pattern . '#', $uri)) {
+        $this->killSwitch->trigger();
+        // Add no-cache headers directly to the response.
+        // This ensures that even if no specific error response is built,
+        // the page is not cached.
+        $response = $event->getResponse();
+        if (!$response) {
+            $response = new Response();
+            $event->setResponse($response);
+        }
+        $response->headers->set('Cache-Control', 'no-cache, no-store, must-revalidate');
+        $response->headers->set('Pragma', 'no-cache');
+        $response->headers->set('Expires', '0');
+        \Drupal::logger('nocache_errors')->info('Caching disabled for URL matching pattern: @pattern (URL: @url)', ['@pattern' => $pattern, '@url' => $uri]);
+        return; // Stop further processing for this request as caching is already disabled.
+      }
+    }
+
     $config = $this->configFactory->get('nocache_errors.settings');
 
     // Sortir immédiatement si le blocage des robots n'est pas activé

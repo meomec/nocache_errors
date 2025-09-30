@@ -54,6 +54,23 @@ class NoCacheErrorsSettingsForm extends ConfigFormBase {
       ],
     ];
 
+    // Cache Control section
+    $form['cache_control'] = [
+      '#type' => 'details',
+      '#title' => $this->t('Cache Control'),
+      '#group' => 'tabs',
+      '#open' => FALSE,
+      '#tree' => TRUE,
+    ];
+
+    $form['cache_control']['nocache_url_patterns'] = [
+      '#type' => 'textarea',
+      '#title' => $this->t('URL patterns to never cache'),
+      '#default_value' => $config->get('nocache_url_patterns') ?? '',
+      '#description' => $this->t('Enter one regular expression pattern per line. If a URL matches any pattern, its caching will be disabled. Example: ^/search.*'),
+      '#rows' => 5,
+    ];
+
     // Appearance section
     $form['appearance'] = [
       '#type' => 'details',
@@ -169,6 +186,9 @@ class NoCacheErrorsSettingsForm extends ConfigFormBase {
     // Robots
     $config->set('robot_blocking_enabled', $form_state->getValue(['robots', 'robot_blocking_enabled']));
     $config->set('blocked_robots', $form_state->getValue(['robots', 'blocked_robots']));
+
+    // Cache Control
+    $config->set('nocache_url_patterns', $form_state->getValue(['cache_control', 'nocache_url_patterns']));
 
     // Apparence
     $config->set('logo_path', $form_state->getValue(['appearance', 'logo_path']));
