@@ -116,12 +116,12 @@ class NoCacheErrorsSubscriber implements EventSubscriberInterface {
     $messageKey = $isBlockedBot ? 'bot' : $statusCode;
 
     $build = [
-      '#theme' => 'html__error_page',
+      '#theme' => 'nocache_errors_error_page',
       '#status_code' => $statusCode,
-      '#message' => $config->get("errors.{$messageKey}.message")
-        ?: ($default_error_data[$messageKey]['message'] ?? $exception->getMessage()),
-      '#head_title' => $config->get("errors.{$messageKey}.title")
-        ?: ($default_error_data[$messageKey]['title'] ?? 'Error ' . $statusCode),
+      '#message' => $config->get("errors.{$statusCode}.message")
+        ?: ($default_error_data[$statusCode]['message'] ?? $exception->getMessage()),
+      '#head_title' => $config->get("errors.{$statusCode}.title")
+        ?: ($default_error_data[$statusCode]['title'] ?? 'Error ' . $statusCode),
       '#logo_path' => $config->get('logo_path') ?: theme_get_setting('logo.url'),
       '#background_color' => $config->get('colors.background_color') ?: '#ffd1ca',
       '#title_color' => $config->get('colors.title_color') ?: '#e3ffb8',
@@ -130,11 +130,13 @@ class NoCacheErrorsSubscriber implements EventSubscriberInterface {
       '#font_name' => $font['font_name'] ?? NULL,
       '#google_fonts_url' => $font['google_fonts_url'] ?? NULL,
       '#cache' => [
-          'max-age' => 0,
-          'contexts' => ['url.path'],
-          'tags' => ['nocache_errors:' . $statusCode],
+        'max-age' => 0,
+        'contexts' => ['url.path'],
+        'tags' => ['nocache_errors:' . $statusCode],
       ],
     ];
+
+    $build['#page'] = [];
 
     $response = new Response(
         $this->renderer->renderRoot($build),

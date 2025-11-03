@@ -11,15 +11,41 @@ use Drupal\nocache_errors\EventSubscriber\NoCacheErrorsSubscriber;
 
 
 /**
+ * Implements hook_theme().
+ */
+function nocache_errors_theme() {
+  return [
+    'nocache_errors_error_page' => [
+      'template' => 'html--error-page',
+      'path' => \Drupal::service('extension.list.module')->getPath('nocache_errors') . '/templates',
+      'variables' => [
+        'status_code' => NULL,
+        'message' => NULL,
+        'head_title' => NULL,
+        'logo_path' => NULL,
+        'background_color' => NULL,
+        'title_color' => NULL,
+        'text_color' => NULL,
+        'title_shadow_color' => NULL,
+        'font_name' => NULL,
+        'google_fonts_url' => NULL,
+      ],
+    ],
+  ];
+}
+
+/**
  * Implements hook_theme_suggestions_html().
  */
 function nocache_errors_theme_suggestions_html(array $variables) {
+  \Drupal::logger('nocache_errors')->notice('hook_theme_suggestions_html() called.');
   $suggestions = [];
   if (nocache_errors_get_status_code()) {
     $suggestions[] = 'html__error_page';
   }
   return $suggestions;
 }
+
 
 /**
  * Implements hook_preprocess_html().
