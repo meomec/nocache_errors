@@ -9,31 +9,6 @@ use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
 use Drupal\Core\Template\Attribute;
 use Drupal\nocache_errors\EventSubscriber\NoCacheErrorsSubscriber;
 
-/**
- * Implements hook_theme().
- */
-function nocache_errors_theme() {
-  return [
-    'html__error_page' => [
-      'template' => 'html--error-page',
-      'variables' => [
-        'status_code' => NULL,
-        'message' => NULL,
-        'head_title' => NULL,
-        'logo_path' => NULL,
-        'background_color' => NULL,
-        'text_color' => NULL,
-        'link_color' => NULL,
-        'title_shadow_color' => NULL,
-        'google_fonts_url' => NULL,
-        'font_name' => NULL,
-        'site_name' => NULL,
-        'langcode' => NULL,
-        'is_error_page' => NULL,
-      ],
-    ],
-  ];
-}
 
 /**
  * Implements hook_theme_suggestions_html().
