@@ -222,21 +222,16 @@ class NoCacheErrorsSubscriber implements EventSubscriberInterface {
 
     // Check for URL patterns to never cache.
     foreach ($this->getNoCacheUrlPatterns() as $pattern) {
-      if (!empty($pattern) && preg_match('#' . $pattern . '#', $uri)) {
-        $this->killSwitch->trigger();
-        // Add no-cache headers directly to the response.
-        // This ensures that even if no specific error response is built,
-        // the page is not cached.
-        $response = $event->getResponse();
-        if (!$response) {
-            $response = new Response();
-            $event->setResponse($response);
+      if (empty($pattern)) {
+        continue; // Skip empty patterns.
+      }
+      try {
+        if (preg_match('#' . $pattern . '#', $uri)) {
+          $this->killSwitch->trigger();
+          \Drupal::logger('nocache_errors')->info('Caching disabled for URL matching pattern: @pattern (URL: @url)', ['@pattern' => $pattern, '@url' => $uri]);
         }
-        $response->headers->set('Cache-Control', 'no-cache, no-store, must-revalidate');
-        $response->headers->set('Pragma', 'no-cache');
-        $response->headers->set('Expires', '0');
-        \Drupal::logger('nocache_errors')->info('Caching disabled for URL matching pattern: @pattern (URL: @url)', ['@pattern' => $pattern, '@url' => $uri]);
-        return; // Stop further processing for this request as caching is already disabled.
+      } catch (\Throwable $e) {
+        \Drupal::logger('nocache_errors')->error('Error processing regex pattern "@pattern" for URL "@uri": @message', ['@pattern' => $pattern, '@uri' => $uri, '@message' => $e->getMessage()]);
       }
     }
 
