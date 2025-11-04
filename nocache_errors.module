@@ -38,7 +38,6 @@ function nocache_errors_theme() {
  * Implements hook_theme_suggestions_html().
  */
 function nocache_errors_theme_suggestions_html(array $variables) {
-  \Drupal::logger('nocache_errors')->notice('hook_theme_suggestions_html() called.');
   $suggestions = [];
   if (nocache_errors_get_status_code()) {
     $suggestions[] = 'html__error_page';
