@@ -11,6 +11,22 @@ nocache_errors.settings:
     blocked_robots:
       type: text
       label: 'List of robots to block'
+    nocache_url_patterns:
+      type: text
+      label: 'URL patterns to never cache'
+    query_ignore:
+      type: mapping
+      label: 'Query Ignore settings'
+      mapping:
+        enabled:
+          type: boolean
+          label: 'Enable query parameter ignoring'
+        action:
+          type: string
+          label: 'Ignore action'
+        parameters:
+          type: text
+          label: 'Query parameters'
     logo_path:
       type: string
       label: 'Logo path'
@@ -40,6 +56,9 @@ nocache_errors.settings:
         title_shadow_color:
           type: string
           label: 'Title shadow color'
+        link_color:
+          type: string
+          label: 'Link color'
     errors:
       type: mapping
       label: 'Error messages settings'

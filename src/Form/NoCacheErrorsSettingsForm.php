@@ -25,6 +25,22 @@ class NoCacheErrorsSettingsForm extends ConfigFormBase {
       '#default_tab' => 'general',
     ];
 
+    // General section
+    $form['general'] = [
+      '#type' => 'details',
+      '#title' => $this->t('General settings'),
+      '#group' => 'tabs',
+      '#open' => TRUE,
+      '#tree' => TRUE,
+    ];
+
+    $form['general']['error_nocache_enabled'] = [
+      '#type' => 'checkbox',
+      '#title' => $this->t('Disable cache for error pages'),
+      '#default_value' => $config->get('error_nocache_enabled'),
+      '#description' => $this->t('If enabled, error pages will never be cached.'),
+    ];
+
     // Robots section
     $form['robots'] = [
       '#type' => 'details',
@@ -69,6 +85,42 @@ class NoCacheErrorsSettingsForm extends ConfigFormBase {
       '#default_value' => $config->get('nocache_url_patterns') ?? '',
       '#description' => $this->t('Enter one regular expression pattern per line. If a URL matches any pattern, its caching will be disabled. Example: ^/search.*'),
       '#rows' => 5,
+    ];
+
+    $query_ignore = $config->get('query_ignore');
+
+    $form['cache_control']['query_ignore']['enabled'] = [
+      '#type' => 'checkbox',
+      '#title' => $this->t('Ignore query parameters'),
+      '#default_value' => $query_ignore['enabled'] ?? FALSE,
+      '#description' => $this->t('Enable to ignore certain query parameters for caching.'),
+    ];
+
+    $form['cache_control']['query_ignore']['parameters'] = [
+      '#type' => 'textarea',
+      '#title' => $this->t('Query parameters'),
+      '#default_value' => $query_ignore['parameters'] ?? '',
+      '#description' => $this->t('List of query parameters to exclude or include (one parameter per line).'),
+      '#states' => [
+        'visible' => [
+          ':input[name="cache_control[query_ignore][enabled]"]' => ['checked' => TRUE],
+        ],
+      ],
+    ];
+
+    $form['cache_control']['query_ignore']['action'] = [
+      '#type' => 'radios',
+      '#title' => $this->t('Ignore action'),
+      '#options' => [
+        'exclude' => $this->t('Exclude these query parameters from cache key'),
+        'include' => $this->t('Include only these query parameters in the cache key'),
+      ],
+      '#default_value' => $query_ignore['action'] ?? 'exclude',
+      '#states' => [
+        'visible' => [
+          ':input[name="cache_control[query_ignore][enabled]"]' => ['checked' => TRUE],
+        ],
+      ],
     ];
 
     // Appearance section
@@ -136,6 +188,12 @@ class NoCacheErrorsSettingsForm extends ConfigFormBase {
       '#default_value' => $colors['title_shadow_color'] ?? '#d8afe1',
     ];
 
+    $form['appearance']['link_color'] = [
+      '#type' => 'color',
+      '#title' => $this->t('Link color'),
+      '#default_value' => $colors['link_color'] ?? '#733388',
+    ];
+
     // Error messages section
     $form['errors'] = [
       '#type' => 'details',
@@ -189,6 +247,7 @@ class NoCacheErrorsSettingsForm extends ConfigFormBase {
 
     // Cache Control
     $config->set('nocache_url_patterns', $form_state->getValue(['cache_control', 'nocache_url_patterns']));
+    $config->set('query_ignore', $form_state->getValue(['cache_control', 'query_ignore']));
 
     // Apparence
     $config->set('logo_path', $form_state->getValue(['appearance', 'logo_path']));
@@ -201,6 +260,7 @@ class NoCacheErrorsSettingsForm extends ConfigFormBase {
       'title_color' => $appearance_values['title_color'],
       'text_color' => $appearance_values['text_color'],
       'title_shadow_color' => $appearance_values['title_shadow_color'],
+      'link_color' => $appearance_values['link_color'],
     ]);
 
     // Messages d'erreur

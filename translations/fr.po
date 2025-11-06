@@ -112,4 +112,11 @@ msgid "Unauthorized robot."
 msgstr "Robot non autorisé."
 
 msgid "Robot blocked: "
+
 msgstr "Robot bloqué : "
+
+
+
+msgid "Disables page cache for certain errors and blocks unwanted bots."
+
+msgstr "Désactive le cache page pour certaines erreurs et bloque les robots indésirables."

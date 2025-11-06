@@ -1,0 +1,6 @@
+services:
+  nocache_errors_query_ignore.middleware:
+    class: Drupal\nocache_errors_query_ignore\StackMiddleware\NoCacheErrorsQueryIgnore
+    arguments: ['@http_kernel.basic', '@config.factory', '@request_stack']
+    tags:
+      - { name: http_middleware, priority: 500 }

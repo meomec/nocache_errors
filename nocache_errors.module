@@ -117,6 +117,7 @@ function _nocache_errors_prepare_theme_variables(array &$variables, $config) {
   $variables['title_color'] = $colors['title_color'] ?? '#e3ffb8';
   $variables['text_color'] = $colors['text_color'] ?? '#733388';
   $variables['title_shadow_color'] = $colors['title_shadow_color'] ?? '#d8afe1';
+  $variables['link_color'] = $colors['link_color'] ?? '#733388';
 }
 
 /**

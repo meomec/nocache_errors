@@ -1,0 +1,8 @@
+name: 'No Cache Errors - Query Ignore'
+type: module
+description: 'Provides query parameter filtering for the page cache, configured by No Cache Errors module.'
+core_version_requirement: ^11
+package: 'CurryWurst'
+dependencies:
+  - nocache_errors:nocache_errors
+  - drupal:page_cache

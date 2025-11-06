@@ -77,6 +77,11 @@ class NoCacheErrorsSubscriber implements EventSubscriberInterface {
   }
 
   public function onException(ExceptionEvent $event): void {
+    $config = $this->configFactory->get('nocache_errors.settings');
+    if (!$config->get('error_nocache_enabled')) {
+      return;
+    }
+
     $exception = $event->getThrowable();
     $statusCode = $this->getStatusCode($exception);
 
@@ -92,7 +97,7 @@ class NoCacheErrorsSubscriber implements EventSubscriberInterface {
     $this->logError($statusCode, $uri, $exception);
 
     // Prepare the response
-    $response = $this->buildErrorResponse($statusCode, $config, $exception, $event->getRequest());
+    $response = $this->buildErrorResponse($statusCode, $config, $exception, $event->getRequest(), FALSE);
 
     $event->setResponse($response);
   }
@@ -107,13 +112,11 @@ class NoCacheErrorsSubscriber implements EventSubscriberInterface {
       : 500;
   }
 
-  protected function buildErrorResponse(int $statusCode, $config, \Throwable $exception, $request): Response {
+  protected function buildErrorResponse(int $statusCode, $config, \Throwable $exception, $request, bool $isBot = FALSE): Response {
     $default_error_data = self::getDefaultErrorData();
     $font = $config->get('font');
 
-    // Détecter si c'est un robot bloqué
-    $isBlockedBot = strpos($exception->getMessage(), 'Robot blocked:') !== false;
-    $messageKey = $isBlockedBot ? 'bot' : $statusCode;
+    $messageKey = $isBot ? 'bot' : $statusCode;
 
     $build = [
       '#theme' => 'nocache_errors_error_page',
@@ -127,6 +130,7 @@ class NoCacheErrorsSubscriber implements EventSubscriberInterface {
       '#title_color' => $config->get('colors.title_color') ?: '#e3ffb8',
       '#text_color' => $config->get('colors.text_color') ?: '#733388',
       '#title_shadow_color' => $config->get('colors.title_shadow_color') ?: '#d8afe1',
+      '#link_color' => $config->get('colors.link_color') ?: '#733388',
       '#font_name' => $font['font_name'] ?? NULL,
       '#google_fonts_url' => $font['google_fonts_url'] ?? NULL,
       '#cache' => [
@@ -252,16 +256,20 @@ class NoCacheErrorsSubscriber implements EventSubscriberInterface {
     // Utiliser getBlockedRobots() au lieu de parser la config à chaque fois
     foreach ($this->getBlockedRobots() as $robot) {
         if (strpos($userAgent, $robot) !== false) {
-            // Log simplifié avec uniquement l'User-Agent
-            \Drupal::logger('nocache_errors')->warning('Robot blocked: @agent', [
-                '@agent' => $userAgent
+            $default_error_data = self::getDefaultErrorData();
+            $log_message = $default_error_data['bot']['log_message'];
+            \Drupal::logger('nocache_errors')->warning($log_message, [
+                '@bot' => $userAgent,
+                '@url' => $uri,
+                '@ip' => $request->getClientIp(),
             ]);
 
             $response = $this->buildErrorResponse(
                 403,
                 $config,
                 new \Exception('Robot blocked: ' . $userAgent),
-                $event->getRequest()
+                $event->getRequest(),
+                TRUE
             );
             $event->setResponse($response);
             break;

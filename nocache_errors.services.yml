@@ -14,3 +14,7 @@ services:
     arguments: ['nocache_errors']
     calls:
       - [setLogLevels, [['warning', 'error', 'critical', 'alert', 'emergency']]]
+  nocache_errors_query_ignore.service_provider:
+    class: Drupal\nocache_errors_query_ignore\NoCacheErrorsQueryIgnoreServiceProvider
+    tags:
+      - { name: service_provider }
