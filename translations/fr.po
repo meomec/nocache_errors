@@ -6,14 +6,98 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=(n > 1);\n"
 
+msgid "Error @code"
+msgstr "Erreur @code"
+
+msgid "An error occurred."
+msgstr "Une erreur est survenue."
+
+msgid "NoCacheErrors cron hook executed."
+msgstr "Hook cron NoCacheErrors exécuté."
+
+msgid "Bot list auto-update enabled, but no URL configured."
+msgstr "Mise à jour automatique de la liste de bots activée, mais aucune URL configurée."
+
+msgid "Bot list successfully updated from @url: @list"
+msgstr "Liste de bots mise à jour avec succès depuis @url : @list"
+
+msgid "Bot list fetched from @url was empty."
+msgstr "La liste de bots récupérée depuis @url était vide."
+
+msgid "Bot list update failed from @url: @message"
+msgstr "Échec de la mise à jour de la liste de bots depuis @url : @message"
+
+msgid "Unauthorized access"
+msgstr "Accès non autorisé"
+
+msgid "You are not authorized to access this resource. Please log in or check your credentials."
+msgstr "Vous n'êtes pas autorisé à accéder à cette ressource. Veuillez vous connecter ou vérifier vos identifiants."
+
+msgid "[401] Unauthorized access to: @url"
+msgstr "[401] Accès non autorisé à : @url"
+
+msgid "Access denied"
+msgstr "Accès refusé"
+
+msgid "You do not have permission to access this page."
+msgstr "Vous n'avez pas la permission d'accéder à cette page."
+
+msgid "[403] Access denied to: @url"
+msgstr "[403] Accès refusé à : @url"
+
+msgid "Page not found"
+msgstr "Page introuvable"
+
+msgid "The page you are looking for does not exist or has been moved."
+msgstr "La page que vous recherchez n'existe pas ou a été déplacée."
+
+msgid "[404] Unknown URL: @url"
+msgstr "[404] URL inconnue : @url"
+
+msgid "Internal server error"
+msgstr "Erreur interne du serveur"
+
+msgid "An unexpected error occurred on the server. Please try again later."
+msgstr "Une erreur inattendue est survenue sur le serveur. Veuillez réessayer plus tard."
+
+msgid "[500] Server error on: @url - @message"
+msgstr "[500] Erreur serveur sur : @url - @message"
+
+msgid "Service unavailable"
+msgstr "Service indisponible"
+
+msgid "The service is temporarily unavailable due to maintenance or overload. Please try again in a few moments."
+msgstr "Le service est temporairement indisponible en raison d'une maintenance ou d'une surcharge. Veuillez réessayer dans quelques instants."
+
+msgid "[503] Service unavailable for: @url"
+msgstr "[503] Service indisponible pour : @url"
+
+msgid "Unauthorized robot."
+msgstr "Robot non autorisé."
+
+msgid "[BOT] Robot blocked (@bot) on: @url (@ip)"
+msgstr "[BOT] Robot bloqué (@bot) sur : @url (@ip)"
+
+msgid "Caching disabled for URL matching pattern: @pattern (URL: @url)"
+msgstr "Mise en cache désactivée pour l'URL correspondant au motif : @pattern (URL : @url)"
+
+msgid "Regex processing failed for pattern \"@pattern\" on URL \"@url\": @message"
+msgstr "Échec du traitement de l'expression régulière pour le motif \"@pattern\" sur l'URL \"@url\" : @message"
+
+msgid "Bot list retrieval failed from @url: @message"
+msgstr "Échec de la récupération de la liste de bots depuis @url : @message"
+
+msgid "Unexpected error during bot list retrieval from @url: @message"
+msgstr "Erreur inattendue lors de la récupération de la liste de bots depuis @url : @message"
+
 msgid "General settings"
 msgstr "Paramètres généraux"
 
 msgid "Disable cache for error pages"
-msgstr "Désactiver le cache pour les pages d\'erreur"
+msgstr "Désactiver le cache pour les pages d'erreur"
 
 msgid "If enabled, error pages will never be cached."
-msgstr "Si activé, les pages d\'erreur ne seront jamais mises en cache."
+msgstr "Si activé, les pages d'erreur ne seront jamais mises en cache."
 
 msgid "Robot protection"
 msgstr "Protection contre les robots"
@@ -24,29 +108,95 @@ msgstr "Bloquer les robots malveillants"
 msgid "If enabled, robots listed below will be blocked."
 msgstr "Si activé, les robots listés ci-dessous seront bloqués."
 
+msgid "Bot list URL"
+msgstr "URL de la liste de bots"
+
+msgid "URL to fetch the list of blocked User-Agents from (one per line)."
+msgstr "URL pour récupérer la liste des User-Agents bloqués (un par ligne)."
+
+msgid "Enable automatic bot list updates"
+msgstr "Activer les mises à jour automatiques de la liste de bots"
+
+msgid "If enabled, the bot list will be updated automatically via cron."
+msgstr "Si activé, la liste de bots sera mise à jour automatiquement via cron."
+
+msgid "Update frequency (in days)"
+msgstr "Fréquence de mise à jour (en jours)"
+
+msgid "How often to update the bot list automatically."
+msgstr "À quelle fréquence mettre à jour automatiquement la liste de bots."
+
 msgid "List of robots to block"
 msgstr "Liste des robots à bloquer"
 
-msgid "One robot per line. Names are case-sensitive. Example: AhrefsBot"
-msgstr "Un robot par ligne. Les noms sont sensibles à la casse. Exemple : AhrefsBot"
+msgid "Import from URL"
+msgstr "Importer depuis l'URL"
+
+msgid "Import in progress..."
+msgstr "Importation en cours..."
+
+msgid "Cache Control"
+msgstr "Contrôle du cache"
+
+msgid "URL patterns to never cache"
+msgstr "Motifs d'URL à ne jamais mettre en cache"
+
+msgid "Enter one regular expression pattern per line. If a URL matches any pattern, its caching will be disabled. Example: ^/search.*"
+msgstr "Saisissez un motif d'expression régulière par ligne. Si une URL correspond à un motif, sa mise en cache sera désactivée. Exemple : ^/search.*"
+
+msgid "Ignore query parameters"
+msgstr "Ignorer les paramètres de requête"
+
+msgid "Enable to ignore certain query parameters for caching."
+msgstr "Activer pour ignorer certains paramètres de requête pour la mise en cache."
+
+msgid "Query parameters"
+msgstr "Paramètres de requête"
+
+msgid "List of query parameters to exclude or include (one parameter per line)."
+msgstr "Liste des paramètres de requête à exclure ou à inclure (un paramètre par ligne)."
+
+msgid "Ignore action"
+msgstr "Action d'ignorance"
+
+msgid "Exclude these query parameters from cache key"
+msgstr "Exclure ces paramètres de requête de la clé de cache"
+
+msgid "Include only these query parameters in the cache key"
+msgstr "Inclure uniquement ces paramètres de requête dans la clé de cache"
 
 msgid "Appearance"
 msgstr "Apparence"
+
+msgid "Logo settings"
+msgstr "Paramètres du logo"
 
 msgid "Logo path"
 msgstr "Chemin du logo"
 
 msgid "Path to the logo to display on error pages. Leave empty to use the theme's logo."
-msgstr "Chemin vers le logo à afficher sur les pages d\'erreur. Laissez vide pour utiliser le logo du thème."
+msgstr "Chemin vers le logo à afficher sur les pages d'erreur. Laissez vide pour utiliser le logo du thème."
+
+msgid "Logo size"
+msgstr "Taille du logo"
+
+msgid "Size(in rem) of the logo to display on error pages."
+msgstr "Taille (en rem) du logo à afficher sur les pages d'erreur."
+
+msgid "Font settings"
+msgstr "Paramètres de police"
 
 msgid "Google Fonts URL"
 msgstr "URL Google Fonts"
 
-msgid "URL of the Google Fonts to use on error pages. Leave empty to disable. Example: https://fonts.googleapis.com/css2?family=Roboto:wght@400;700&display=swap"
-msgstr "URL de la police Google Fonts à utiliser sur les pages d\'erreur. Laissez vide pour désactiver. Exemple: https://fonts.googleapis.com/css2?family=Roboto:wght@400;700&display=swap"
+msgid "URL of the Google Fonts to use on error pages. Leave empty to disable."
+msgstr "URL de la police Google Fonts à utiliser sur les pages d'erreur. Laissez vide pour désactiver."
 
-msgid "Colors"
-msgstr "Couleurs"
+msgid "Font name"
+msgstr "Nom de la police"
+
+msgid "Name of the font to use (example: Roboto). Must match the font loaded via Google Fonts URL."
+msgstr "Nom de la police à utiliser (exemple : Roboto). Doit correspondre à la police chargée via l'URL Google Fonts."
 
 msgid "Background color"
 msgstr "Couleur de fond"
@@ -60,11 +210,11 @@ msgstr "Couleur du texte"
 msgid "Title shadow color"
 msgstr "Couleur de l'ombre du titre"
 
-msgid "Error messages"
-msgstr "Messages d\'erreur"
+msgid "Link color"
+msgstr "Couleur du lien"
 
-msgid "Error @code"
-msgstr "Erreur @code"
+msgid "Error messages"
+msgstr "Messages d'erreur"
 
 msgid "Title"
 msgstr "Titre"
@@ -78,45 +228,20 @@ msgstr "Message"
 msgid "Leave empty to use the default message."
 msgstr "Laissez vide pour utiliser le message par défaut."
 
-msgid "Unauthorized access"
-msgstr "Accès non autorisé"
+msgid "Please provide a URL."
+msgstr "Veuillez fournir une URL."
 
-msgid "You are not authorized to access this resource. Please log in or check your credentials."
-msgstr "Vous n\'êtes pas autorisé à accéder à cette ressource. Veuillez vous connecter ou vérifier vos identifiants."
+msgid "Could not retrieve the list from @url."
+msgstr "Impossible de récupérer la liste depuis @url."
 
-msgid "Access denied"
-msgstr "Accès refusé"
+msgid "The list has been imported and merged. Remember to save the configuration."
+msgstr "La liste a été importée et fusionnée. Pensez à enregistrer la configuration."
 
-msgid "You do not have permission to access this page."
-msgstr "Vous n\'avez pas la permission d\'accéder à cette page."
+msgid "URI modified for cache key by NoCacheErrorsQueryIgnore: @before -> @after"
+msgstr "URI modifiée pour la clé de cache par NoCacheErrorsQueryIgnore : @before -> @after"
 
-msgid "Page not found"
-msgstr "Page introuvable"
+msgid "Site logo"
+msgstr "Logo du site"
 
-msgid "The page you are looking for does not exist or has been moved."
-msgstr "La page que vous recherchez n\'existe pas ou a été déplacée."
-
-msgid "Internal server error"
-msgstr "Erreur interne du serveur"
-
-msgid "An unexpected error occurred on the server. Please try again later."
-msgstr "Une erreur inattendue est survenue sur le serveur. Veuillez réessayer plus tard."
-
-msgid "Service unavailable"
-msgstr "Service indisponible"
-
-msgid "The service is temporarily unavailable due to maintenance or overload. Please try again in a few moments."
-msgstr "Le service est temporairement indisponible en raison d\'une maintenance ou d\'une surcharge. Veuillez réessayer dans quelques instants."
-
-msgid "Unauthorized robot."
-msgstr "Robot non autorisé."
-
-msgid "Robot blocked: "
-
-msgstr "Robot bloqué : "
-
-
-
-msgid "Disables page cache for certain errors and blocks unwanted bots."
-
-msgstr "Désactive le cache page pour certaines erreurs et bloque les robots indésirables."
+msgid "Retour à la page d'accueil"
+msgstr "Retour à la page d'accueil"
