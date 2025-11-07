@@ -74,11 +74,13 @@ class NoCacheErrorsQueryIgnore implements HttpKernelInterface {
       foreach ($params_list as $p) {
         if ($p !== '' && array_key_exists($p, $query)) {
           unset($query[$p]);
+          $removed_params_names[] = $p;
           $modified = TRUE;
         }
       }
 
       if ($modified) {
+        $removed_params_names = [];
         // Duplicate request but keep original query parameters for page processing.
         $newRequest = $request->duplicate();
 
@@ -124,9 +126,10 @@ class NoCacheErrorsQueryIgnore implements HttpKernelInterface {
         $newRequest->headers->replace($request->headers->all());
 
         // Log once as notice.
-        $this->logger->notice('URI modified for cache key by NoCacheErrorsQueryIgnore: @before -> @after', [
+        $this->logger->notice('URI modified for cache key by NoCacheErrorsQueryIgnore (removed parameters: @removed_params): @before -> @after', [
           '@before' => $request->getRequestUri(),
           '@after' => $newRequest->getRequestUri(),
+          '@removed_params' => implode(', ', $removed_params_names),
         ]);
 
         // Call the next kernel with the cloned request so page_cache builds CID from the cleaned URI.
