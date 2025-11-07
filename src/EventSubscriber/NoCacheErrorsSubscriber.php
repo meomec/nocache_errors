@@ -162,7 +162,7 @@ class NoCacheErrorsSubscriber implements EventSubscriberInterface {
     // Logging the error
     $log_context = ['@url' => $uri];
     if ($statusCode === 500) {
-      $log_context['@message'] = $exception->getMessage();
+      $log_context['@message'] = (string) $exception->getMessage();
     }
 
     $log_level = ($statusCode === 500) ? 'error' : 'warning';
