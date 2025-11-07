@@ -55,7 +55,7 @@ class NoCacheErrorsQueryIgnore implements HttpKernelInterface {
       $this->requestStack = \Drupal::service('request_stack');
     }
     if (empty($this->logger)) {
-      $this->logger = \Drupal::logger('nocache_errors_query_ignore');
+      $this->logger = \Drupal::logger('nocache_errors');
     }
   }
 
