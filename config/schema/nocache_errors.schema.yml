@@ -27,9 +27,16 @@ nocache_errors.settings:
         parameters:
           type: text
           label: 'Query parameters'
-    logo_path:
-      type: string
-      label: 'Logo path'
+    logo:
+      type: mapping
+      label: 'Logo settings'
+      mapping:
+        path:
+          type: string
+          label: 'Logo path'
+        size:
+          type: string
+          label: 'Logo size'
     font:
       type: mapping
       label: 'Font settings'

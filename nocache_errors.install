@@ -1,0 +1,25 @@
+<?php
+
+/**
+ * @file
+ * Install, update and uninstall functions for the nocache_errors module.
+ */
+
+/**
+ * Implements hook_update_N().
+ *
+ * Migrate logo settings to the new structure.
+ */
+function nocache_errors_update_9001() {
+  $config = \Drupal::configFactory()->getEditable('nocache_errors.settings');
+  $logo_path = $config->get('logo_path');
+  $logo_size = $config->get('logo_size');
+
+  if (isset($logo_path) || isset($logo_size)) {
+    $config->set('logo.path', $logo_path ?: '');
+    $config->set('logo.size', $logo_size ?: '15rem');
+    $config->clear('logo_path');
+    $config->clear('logo_size');
+    $config->save();
+  }
+}

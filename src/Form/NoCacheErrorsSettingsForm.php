@@ -46,7 +46,7 @@ class NoCacheErrorsSettingsForm extends ConfigFormBase {
       '#type' => 'details',
       '#title' => $this->t('Robot protection'),
       '#group' => 'tabs',
-      '#open' => TRUE,
+      '#open' => FALSE,
       '#tree' => TRUE,
     ];
 
@@ -132,11 +132,26 @@ class NoCacheErrorsSettingsForm extends ConfigFormBase {
       '#tree' => TRUE,
     ];
 
-    $form['appearance']['logo_path'] = [
+    $form['appearance']['logo'] = [
+      '#type' => 'details',
+      '#title' => $this->t('Logo settings'),
+      '#open' => TRUE,
+    ];
+
+    $logo = $config->get('logo');
+
+    $form['appearance']['logo']['path'] = [
       '#type' => 'textfield',
       '#title' => $this->t('Logo path'),
-      '#default_value' => $config->get('logo_path'),
+      '#default_value' => $logo['path'] ?? '',
       '#description' => $this->t('Path to the logo to display on error pages. Leave empty to use the theme\'s logo.'),
+    ];
+
+    $form['appearance']['logo']['size'] = [
+      '#type' => 'textfield',
+      '#title' => $this->t('Logo size'),
+      '#default_value' => $logo['size'] ?? '15rem',
+      '#description' => $this->t('Size(in rem) of the logo to display on error pages.'),
     ];
 
     // Nouvelle sous-section pour les polices
@@ -250,8 +265,8 @@ class NoCacheErrorsSettingsForm extends ConfigFormBase {
     $config->set('query_ignore', $form_state->getValue(['cache_control', 'query_ignore']));
 
     // Apparence
-    $config->set('logo_path', $form_state->getValue(['appearance', 'logo_path']));
     $appearance_values = $form_state->getValue('appearance');
+    $config->set('logo', $appearance_values['logo']);
     $config->set('font', $appearance_values['font']);
 
     // Couleurs
