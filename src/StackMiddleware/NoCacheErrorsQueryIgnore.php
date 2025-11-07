@@ -1,6 +1,6 @@
 <?php
 
-namespace Drupal\nocache_errors_query_ignore\StackMiddleware;
+namespace Drupal\nocache_errors\StackMiddleware;
 
 use Drupal\Component\Utility\UrlHelper;
 use Drupal\Core\Config\ConfigFactoryInterface;

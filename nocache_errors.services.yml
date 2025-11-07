@@ -15,6 +15,11 @@ services:
     calls:
       - [setLogLevels, [['warning', 'error', 'critical', 'alert', 'emergency']]]
   nocache_errors_query_ignore.service_provider:
-    class: Drupal\nocache_errors_query_ignore\NoCacheErrorsQueryIgnoreServiceProvider
+    class: Drupal\nocache_errors\NoCacheErrorsQueryIgnoreServiceProvider
     tags:
       - { name: service_provider }
+  nocache_errors_query_ignore.middleware:
+    class: Drupal\nocache_errors\StackMiddleware\NoCacheErrorsQueryIgnore
+    arguments: ['@http_kernel.basic', '@config.factory', '@request_stack']
+    tags:
+      - { name: http_middleware, priority: 500 }

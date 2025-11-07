@@ -1,10 +1,10 @@
 <?php
 
-namespace Drupal\nocache_errors_query_ignore;
+namespace Drupal\nocache_errors;
 
 use Drupal\Core\DependencyInjection\ContainerBuilder;
 use Drupal\Core\DependencyInjection\ServiceProviderBase;
-use Drupal\nocache_errors_query_ignore\StackMiddleware\NoCacheErrorsQueryIgnore;
+use Drupal\nocache_errors\StackMiddleware\NoCacheErrorsQueryIgnore;
 use Symfony\Component\DependencyInjection\Reference;
 
 /**
