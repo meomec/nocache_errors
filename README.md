@@ -1,82 +1,82 @@
 # No Cache Errors
 
-Un module Drupal pour empêcher la mise en cache des pages d'erreur, bloquer les robots indésirables et fournir des pages d'erreur 4xx/5xx entièrement personnalisables.
+A Drupal module to prevent error pages from being cached, block unwanted bots, and provide fully customizable 4xx/5xx error pages.
 
-## Fonctionnalités
+## Features
 
-*   **Désactivation du Cache sur Erreur** :
-    *   Désactive automatiquement le cache de la page (interne et externe) pour toutes les réponses avec un code HTTP 4xx ou 5xx.
-    *   En-têtes HTTP optimisés (`no-cache`, `no-store`, `must-revalidate`).
-    *   Gestion intelligente via le KillSwitch de Drupal pour une performance optimale.
+*   **Error Cache Disablement**:
+    *   Automatically disables page caching (internal and external) for all responses with a 4xx or 5xx HTTP status code.
+    *   Optimized HTTP headers (`no-cache`, `no-store`, `must-revalidate`).
+    *   Intelligent management via Drupal's KillSwitch for optimal performance.
 
-*   **Blocage de Robots** :
-    *   Bloque les robots et les crawlers indésirables en se basant sur leur `User-Agent`.
-    *   Les robots bloqués reçoivent une réponse `403 Forbidden`.
-    *   Mise en cache optimisée de la liste des robots pour des performances accrues.
-    *   Logging détaillé des tentatives d'accès avec IP.
+*   **Bot Blocking**:
+    *   Blocks unwanted bots and crawlers based on their `User-Agent`.
+    *   Blocked bots receive a `403 Forbidden` response.
+    *   Optimized caching of the bot list for increased performance.
+    *   Detailed logging of access attempts with IP addresses.
 
-*   **Contrôle Fin du Cache** :
-    *   **Par URL** : Désactive la mise en cache pour des URLs spécifiques ou des motifs d'URL (expressions régulières).
-    *   **Par Paramètres de Requête** : Ignore certains paramètres de requête (ex: `utm_*`) pour la génération de la clé de cache, améliorant ainsi le taux de succès du cache.
+*   **Fine-grained Cache Control**:
+    *   **By URL**: Disables caching for specific URLs or URL patterns (regular expressions).
+    *   **By Query Parameters**: Ignores certain query parameters (e.g., `utm_*`) when generating the cache key, thereby improving the cache hit ratio.
 
-*   **Pages d'Erreur Personnalisées** :
-    *   Contrôle total sur le rendu HTML des pages d'erreur (4xx/5xx).
-    *   Titres et messages configurables pour chaque code d'erreur (401, 403, 404, 500, 503).
-    *   Personnalisation de l'apparence : logo, taille du logo, couleurs (fond, texte, liens), et polices (via Google Fonts).
-    *   Styles indépendants du thème principal pour un affichage cohérent.
+*   **Custom Error Pages**:
+    *   Full control over the HTML rendering of error pages (4xx/5xx).
+    *   Configurable titles and messages for each error code (401, 403, 404, 500, 503).
+    *   Appearance customization: logo, logo size, colors (background, text, links), and fonts (via Google Fonts).
+    *   Styles independent of the main theme for consistent display.
 
-*   **Système de Logging** :
-    *   Format unifié pour tous les types d'événements.
-    *   Logs des erreurs : `[404] URL inconnue : /page`
-    *   Logs des robots : `[BOT] Robot bloqué : UserAgent sur /url (ip)`
-    *   Consultation facile via : `drush ws --type=nocache_errors`
+*   **Logging System**:
+    *   Unified format for all event types.
+    *   Error logs: `[404] Unknown URL: /page`
+    *   Bot logs: `[BOT] Robot blocked: UserAgent on /url (ip)`
+    *   Easy viewing via: `drush ws --type=nocache_errors`
 
-*   **Configuration Flexible** :
-    *   Interface d'administration structurée en sections.
-    *   Chaque fonctionnalité peut être activée ou désactivée indépendamment.
+*   **Flexible Configuration**:
+    *   Administration interface structured into sections.
+    *   Each feature can be enabled or disabled independently.
 
-## Pourquoi utiliser ce module ?
+## Why use this module?
 
-La mise en cache des pages d'erreur peut poser problème :
-- Une page `404 Not Found` mise en cache peut continuer à être servie même après que la page a été créée, et surtout, elle peut faire gonfler la base de données (`cache_page`) de manière démesurée.
-- Une page `500 Server Error` mise en cache peut masquer la résolution d'un bug.
+Caching error pages can cause problems:
+- A cached `404 Not Found` page can continue to be served even after the page has been created, and more importantly, it can excessively bloat the database (`cache_page`).
+- A cached `500 Server Error` page can hide the resolution of a bug.
 
-Ce module résout ces problèmes en s'assurant que les erreurs ne sont jamais mises en cache. De plus, en bloquant les robots malveillants et en optimisant le cache des requêtes, vous protégez et améliorez les performances de votre serveur. Enfin, il vous offre un contrôle esthétique et fonctionnel complet sur l'apparence de vos pages d'erreur, améliorant l'expérience utilisateur même en cas de problème.
+This module solves these problems by ensuring that errors are never cached. Furthermore, by blocking malicious bots and optimizing query caching, you protect and improve your server's performance. Finally, it offers complete aesthetic and functional control over the appearance of your error pages, enhancing the user experience even in case of a problem.
 
 ## Installation
 
-1.  Placez le module dans le dossier `web/modules/custom` de votre projet Drupal.
-2.  Activez le module via l'interface d'administration (`/admin/modules`) ou avec Drush :
+1.  Place the module in your Drupal project's `web/modules/custom` folder.
+2.  Enable the module via the administration interface (`/admin/modules`) or with Drush:
     ```bash
     ddev drush en nocache_errors -y
     ```
-3.  Videz les caches de Drupal pour que les services et les hooks soient correctement enregistrés :
+3.  Clear Drupal caches for services and hooks to be properly registered:
     ```bash
     ddev drush cr
     ```
-4.  **Intégration du template d'erreur** : Pour une personnalisation complète, copiez le fichier `html--error-page.html.twig` depuis le module (`modules/custom/nocache_errors/templates/`) vers le dossier `templates` de votre thème (par exemple `web/themes/custom/votre_theme/templates/`).
+4.  **Error Template Integration**: For full customization, copy the `html--error-page.html.twig` file from the module (`modules/custom/nocache_errors/templates/`) to your theme's `templates` folder (e.g., `web/themes/custom/your_theme/templates/`).
 
 ## Configuration
 
-1.  Rendez-vous sur la page de configuration : `Administration > Configuration > Système > No Cache Errors settings` (ou via l'URL `/admin/config/system/nocache-errors`).
+1.  Go to the configuration page: `Administration > Configuration > System > No Cache Errors settings` (or via the URL `/admin/config/system/nocache-errors`).
 
-2.  **Section "Paramètres généraux"** :
-    *   Activez/désactivez la désactivation du cache sur erreur.
+2.  **"General settings" Section**:
+    *   Enable/disable error page cache disablement.
 
-3.  **Section "Protection contre les robots"** :
-    *   Activez/désactivez le blocage des robots.
-    *   Ajoutez les `User-Agent` à bloquer (un par ligne).
+3.  **"Robot protection" Section**:
+    *   Enable/disable bot blocking.
+    *   Add `User-Agent` strings to block (one per line).
 
-4.  **Section "Cache Control"** :
-    *   **URL patterns** : Listez les motifs d'expressions régulières (un par ligne) pour les URLs dont la mise en cache doit être désactivée.
-    *   **Query parameters** : Activez et listez les paramètres de requête à ignorer lors de la génération de la clé de cache (par exemple, `utm_source`, `gclid`).
+4.  **"Cache Control" Section**:
+    *   **URL patterns**: List regular expression patterns (one per line) for URLs whose caching should be disabled.
+    *   **Query parameters**: Enable and list query parameters to ignore when generating the cache key (e.g., `utm_source`, `gclid`).
 
-5.  **Section "Apparence"** :
-    *   **Logo** : Spécifiez le chemin et la taille du logo.
-    *   **Polices** : Configurez l'URL Google Fonts et le nom de la police.
-    *   **Couleurs** : Personnalisez les couleurs du fond, des titres, du texte et des liens.
+5.  **"Appearance" Section**:
+    *   **Logo**: Specify the logo path and size.
+    *   **Fonts**: Configure the Google Fonts URL and font name.
+    *   **Colors**: Customize background, title, text, and link colors.
 
-6.  **Section "Messages d'erreur"** :
-    *   Pour chaque code d'erreur (401, 403, 404, 500, 503), personnalisez le titre et le message affichés.
+6.  **"Error messages" Section**:
+    *   For each error code (401, 403, 404, 500, 503), customize the displayed title and message.
 
 ---
