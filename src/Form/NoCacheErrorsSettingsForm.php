@@ -4,7 +4,11 @@ namespace Drupal\nocache_errors\Form;
 
 use Drupal\Core\Form\ConfigFormBase;
 use Drupal\Core\Form\FormStateInterface;
-
+use Drupal\Core\Ajax\AjaxResponse;
+use Drupal\Core\Ajax\HtmlCommand;
+use Drupal\Core\Ajax\InvokeCommand;
+use Drupal\Component\Utility\Xss;
+use GuzzleHttp\Exception\GuzzleException;
 use Drupal\nocache_errors\EventSubscriber\NoCacheErrorsSubscriber;
 
 class NoCacheErrorsSettingsForm extends ConfigFormBase {
@@ -17,6 +21,58 @@ class NoCacheErrorsSettingsForm extends ConfigFormBase {
     return 'nocache_errors_settings_form';
   }
 
+  /**
+   * Fetch bot list from URL.
+   */
+  protected function fetchBotListFromUrl(string $url): ?string {
+    if (empty($url)) {
+      return NULL;
+    }
+
+    try {
+      $client = \Drupal::httpClient();
+      $response = $client->get($url, ['timeout' => 10]);
+      $body = (string) $response->getBody();
+      return $body !== '' ? $body : NULL;
+    }
+    catch (GuzzleException $e) {
+      \Drupal::logger('nocache_errors')->error(t('Bot list retrieval failed from @url: @message'), [
+        '@url' => $url,
+        '@message' => $e->getMessage(),
+      ]);
+      return NULL;
+    }
+    catch (\Exception $e) {
+      \Drupal::logger('nocache_errors')->error(t('Unexpected error during bot list retrieval from @url: @message'), [
+        '@url' => $url,
+        '@message' => $e->getMessage(),
+      ]);
+      return NULL;
+    }
+  }
+
+  /**
+   * Merge two bot lists (string multiline) without duplicates.
+   */
+  protected function mergeBotLists(string $existing, string $fetched): string {
+    $lines_existing = array_filter(array_map('trim', preg_split("/\r\n|\n|\r/", $existing)));
+    $lines_fetched = array_filter(array_map('trim', preg_split("/\r\n|\n|\r/", $fetched)));
+
+    $lines_existing = array_map(fn($l) => Xss::filterAdmin($l), $lines_existing);
+    $lines_fetched = array_map(fn($l) => Xss::filterAdmin($l), $lines_fetched);
+
+    $set = array_fill_keys($lines_existing, TRUE);
+    foreach ($lines_fetched as $line) {
+      if ($line === '') continue;
+      if (!isset($set[$line])) {
+        $lines_existing[] = $line;
+        $set[$line] = TRUE;
+      }
+    }
+
+    return implode("\n", $lines_existing);
+  }
+
   public function buildForm(array $form, FormStateInterface $form_state): array {
     $config = $this->config('nocache_errors.settings');
 
@@ -25,7 +81,7 @@ class NoCacheErrorsSettingsForm extends ConfigFormBase {
       '#default_tab' => 'general',
     ];
 
-    // General section
+    // --- General section ---
     $form['general'] = [
       '#type' => 'details',
       '#title' => $this->t('General settings'),
@@ -41,7 +97,7 @@ class NoCacheErrorsSettingsForm extends ConfigFormBase {
       '#description' => $this->t('If enabled, error pages will never be cached.'),
     ];
 
-    // Robots section
+    // --- Robots section ---
     $form['robots'] = [
       '#type' => 'details',
       '#title' => $this->t('Robot protection'),
@@ -57,20 +113,70 @@ class NoCacheErrorsSettingsForm extends ConfigFormBase {
       '#description' => $this->t('If enabled, robots listed below will be blocked.'),
     ];
 
-    $form['robots']['blocked_robots'] = [
-      '#type' => 'textarea',
-      '#title' => $this->t('List of robots to block'),
-      '#default_value' => $config->get('blocked_robots') ?: "AhrefsBot\nSemrushBot\nMJ12bot\nPetalBot\nBLEXBot",
-      '#description' => $this->t('One robot per line. Names are case-sensitive. Example: AhrefsBot'),
-      '#rows' => 10,
+    $form['robots']['bot_list_url'] = [
+      '#type' => 'url',
+      '#title' => $this->t('Bot list URL'),
+      '#default_value' => $config->get('bot_list_url') ?? 'https://raw.githubusercontent.com/mitchellkrogza/apache-ultimate-bad-bot-blocker/master/_generator_lists/bad-user-agents.list',
+      '#description' => $this->t('URL to fetch the list of blocked User-Agents from (one per line).'),
       '#states' => [
         'visible' => [
-          ':input[name="robot_blocking_enabled"]' => ['checked' => TRUE],
+          ':input[name="robots[robot_blocking_enabled]"]' => ['checked' => TRUE],
         ],
       ],
     ];
 
-    // Cache Control section
+    $form['robots']['bot_list_auto_update'] = [
+      '#type' => 'checkbox',
+      '#title' => $this->t('Enable automatic bot list updates'),
+      '#default_value' => $config->get('bot_list_auto_update'),
+      '#description' => $this->t('If enabled, the bot list will be updated automatically via cron.'),
+      '#states' => [
+        'visible' => [
+          ':input[name="robots[robot_blocking_enabled]"]' => ['checked' => TRUE],
+        ],
+      ],
+    ];
+
+    $form['robots']['bot_list_update_frequency'] = [
+      '#type' => 'number',
+      '#title' => $this->t('Update frequency (in days)'),
+      '#default_value' => $config->get('bot_list_update_frequency') ?? 1,
+      '#min' => 1,
+      '#description' => $this->t('How often to update the bot list automatically.'),
+      '#states' => [
+        'visible' => [
+          ':input[name="robots[robot_blocking_enabled]"]' => ['checked' => TRUE],
+          ':input[name="robots[bot_list_auto_update]"]' => ['checked' => TRUE],
+        ],
+      ],
+    ];
+
+    // --- Textarea avec bouton AJAX ---
+    $form['robots']['blocked_robots_wrapper'] = [
+      '#type' => 'container',
+      '#attributes' => ['id' => 'nocache-errors-blocked-robots-wrapper'],
+    ];
+    $form['robots']['blocked_robots_wrapper']['blocked_robots'] = [
+      '#type' => 'textarea',
+      '#title' => $this->t('List of robots to block'),
+      '#default_value' => $config->get('blocked_robots') ?: '',
+      '#rows' => 10,
+      '#attributes' => ['id' => 'blocked-robots-textarea'], // ID fixe
+    ];
+    $form['robots']['blocked_robots_wrapper']['import_from_url'] = [
+      '#type' => 'button',
+      '#value' => $this->t('Import from URL'),
+      '#ajax' => [
+        'callback' => '::importBotListAjax',
+        'wrapper' => 'blocked-robots-textarea', // NE remplace que le textarea
+        'progress' => [
+          'type' => 'throbber',
+          'message' => $this->t('Import in progress...'),
+        ],
+      ],
+    ];
+
+    // --- Cache Control section ---
     $form['cache_control'] = [
       '#type' => 'details',
       '#title' => $this->t('Cache Control'),
@@ -123,7 +229,7 @@ class NoCacheErrorsSettingsForm extends ConfigFormBase {
       ],
     ];
 
-    // Appearance section
+    // --- Appearance section ---
     $form['appearance'] = [
       '#type' => 'details',
       '#title' => $this->t('Appearance'),
@@ -154,7 +260,7 @@ class NoCacheErrorsSettingsForm extends ConfigFormBase {
       '#description' => $this->t('Size(in rem) of the logo to display on error pages.'),
     ];
 
-    // Nouvelle sous-section pour les polices
+    // --- Font settings ---
     $form['appearance']['font'] = [
       '#type' => 'details',
       '#title' => $this->t('Font settings'),
@@ -209,7 +315,7 @@ class NoCacheErrorsSettingsForm extends ConfigFormBase {
       '#default_value' => $colors['link_color'] ?? '#733388',
     ];
 
-    // Error messages section
+    // --- Error messages section ---
     $form['errors'] = [
       '#type' => 'details',
       '#title' => $this->t('Error messages'),
@@ -250,26 +356,59 @@ class NoCacheErrorsSettingsForm extends ConfigFormBase {
     return parent::buildForm($form, $form_state);
   }
 
+  /**
+   * Callback AJAX pour importer la liste depuis l'URL.
+   */
+  public function importBotListAjax(array &$form, FormStateInterface $form_state) {
+      $response = new AjaxResponse();
+
+      $url = $form_state->getValue(['robots', 'bot_list_url']) ?? '';
+      if (empty($url)) {
+          \Drupal::messenger()->addError($this->t('Please provide a URL.'));
+          return $response;
+      }
+
+      $fetched = $this->fetchBotListFromUrl($url);
+      if ($fetched === NULL) {
+          \Drupal::messenger()->addError($this->t('Could not retrieve the list from @url.', ['@url' => $url]));
+          return $response;
+      }
+
+      // Récupérer correctement le contenu actuel du textarea
+      $existing = $form_state->getValue(['robots', 'blocked_robots_wrapper', 'blocked_robots']) ?? '';
+      $merged = $this->mergeBotLists($existing, $fetched);
+
+      // Mettre à jour uniquement la valeur du textarea, pas le wrapper
+      $response->addCommand(new InvokeCommand('#blocked-robots-textarea', 'val', [$merged]));
+
+      \Drupal::messenger()->addStatus($this->t('The list has been imported and merged. Remember to save the configuration.'));
+
+      return $response;
+  }
+
+
   public function submitForm(array &$form, FormStateInterface $form_state): void {
     $config = $this->config('nocache_errors.settings');
 
-    // General settings
+    // --- General settings ---
     $config->set('error_nocache_enabled', $form_state->getValue(['general', 'error_nocache_enabled']));
 
-    // Robots
+    // --- Robots ---
     $config->set('robot_blocking_enabled', $form_state->getValue(['robots', 'robot_blocking_enabled']));
-    $config->set('blocked_robots', $form_state->getValue(['robots', 'blocked_robots']));
+    $config->set('bot_list_url', $form_state->getValue(['robots', 'bot_list_url']));
+    $config->set('bot_list_auto_update', $form_state->getValue(['robots', 'bot_list_auto_update']));
+    $config->set('bot_list_update_frequency', $form_state->getValue(['robots', 'bot_list_update_frequency']));
+    $config->set('blocked_robots', $form_state->getValue(['robots', 'blocked_robots_wrapper', 'blocked_robots']));
 
-    // Cache Control
+    // --- Cache Control ---
     $config->set('nocache_url_patterns', $form_state->getValue(['cache_control', 'nocache_url_patterns']));
     $config->set('query_ignore', $form_state->getValue(['cache_control', 'query_ignore']));
 
-    // Apparence
+    // --- Appearance ---
     $appearance_values = $form_state->getValue('appearance');
     $config->set('logo', $appearance_values['logo']);
     $config->set('font', $appearance_values['font']);
 
-    // Couleurs
     $config->set('colors', [
       'background_color' => $appearance_values['background_color'],
       'title_color' => $appearance_values['title_color'],
@@ -278,9 +417,9 @@ class NoCacheErrorsSettingsForm extends ConfigFormBase {
       'link_color' => $appearance_values['link_color'],
     ]);
 
-    // Messages d'erreur
-    $error_codes = [401, 403, 404, 500, 503];
+    // --- Error messages ---
     $errors_values = $form_state->getValue('errors');
+    $error_codes = [401, 403, 404, 500, 503];
     foreach ($error_codes as $code) {
       $config
         ->set("errors.{$code}.title", $errors_values[$code]['title'])

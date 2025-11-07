@@ -17,7 +17,7 @@ A Drupal module to prevent error pages from being cached, block unwanted bots, a
 
 *   **Fine-grained Cache Control** 🎯:
     *   **By URL** 🔗: Disables caching for specific URLs or URL patterns (regular expressions).
-    *   **By Query Parameters** 🔍: Ignores certain query parameters (e.g., `utm_*`) when generating the cache key, thereby improving the cache hit ratio.
+    *   **By Query Parameters** 🔍: Ignores certain query parameters (e.g., `utm_*`) when generating the cache key, thereby improving the cache hit ratio. You can choose to either **exclude** the listed parameters or **include only** the listed parameters in the cache key.
 
 *   **Custom Error Pages** 🎨:
     *   Full control over the HTML rendering of error pages (4xx/5xx).
@@ -66,6 +66,7 @@ This module solves these problems by ensuring that errors are never cached. Furt
 3.  **"Robot protection" Section** 🛡️:
     *   Enable/disable bot blocking.
     *   Add `User-Agent` strings to block (one per line).
+    *   **Manual Bot List Import** 📥: Use the "Import from URL" button to manually fetch and merge a bot list from a specified URL into the current list.
     *   **Automatic Bot List Updates** 🔄:
         *   Specify a URL to fetch an external list of `User-Agent` strings.
         *   Enable automatic daily updates via cron.

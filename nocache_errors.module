@@ -108,7 +108,7 @@ function _nocache_errors_prepare_error_content(array &$variables, int $statusCod
   $default_messages = NoCacheErrorsSubscriber::getDefaultErrorData();
 
   // Récupération du titre et message
-  $error_data = $default_messages[$statusCode] ?? ['title' => "Error $statusCode", 'message' => 'An error occurred.'];
+  $error_data = $default_messages[$statusCode] ?? ['title' => t('Error @code', ['@code' => $statusCode]), 'message' => t('An error occurred.')];
   $title = $config->get("errors.$statusCode.title") ?: $error_data['title'];
   $message = $config->get("errors.$statusCode.message") ?: $error_data['message'];
 
@@ -154,4 +154,63 @@ function nocache_errors_get_status_code(): ?int {
   }
 
   return ($statusCode >= 400 && $statusCode < 600) ? $statusCode : NULL;
+}
+
+/**
+ * Implements hook_cron().
+ */
+function nocache_errors_cron() {
+  \Drupal::logger('nocache_errors')->notice(t('NoCacheErrors cron hook executed.'));
+  nocache_errors_update_bot_list();
+}
+
+function nocache_errors_update_bot_list() {
+  $config = \Drupal::configFactory()->getEditable('nocache_errors.settings');
+  $state = \Drupal::state();
+  $logger = \Drupal::logger('nocache_errors');
+
+  if (!$config->get('robot_blocking_enabled') || !$config->get('bot_list_auto_update')) {
+    return;
+  }
+
+  $bot_list_url = $config->get('bot_list_url');
+  $update_frequency = $config->get('bot_list_update_frequency') ?? 1; // Default to 1 day.
+
+  if (empty($bot_list_url)) {
+    $logger->warning(t('Bot list auto-update enabled, but no URL configured.'));
+    return;
+  }
+
+  $last_update = $state->get('nocache_errors.bot_list_last_update', 0);
+  $interval = $update_frequency * 24 * 60 * 60; // Convert days to seconds.
+  //$interval = 1;
+
+  if (\Drupal::time()->getRequestTime() - $last_update < $interval) {
+    return; // Not time to update yet.
+  }
+
+  try {
+    $client = \Drupal::httpClient();
+    $response = $client->get($bot_list_url);
+    $new_bot_list = (string) $response->getBody();
+
+    if (!empty($new_bot_list)) {
+      $config->set('blocked_robots', $new_bot_list);
+      $config->save();
+      $state->set('nocache_errors.bot_list_last_update', \Drupal::time()->getRequestTime());
+      $logger->info(t('Bot list successfully updated from @url: @list'), [
+        '@url' => $bot_list_url,
+        '@list' => $new_bot_list
+      ]);
+    }
+    else {
+      $logger->warning(t('Bot list fetched from @url was empty.'), ['@url' => $bot_list_url]);
+    }
+  }
+  catch (\Exception $e) {
+    $logger->error(t('Bot list update failed from @url: @message'), [
+      '@url' => $bot_list_url,
+      '@message' => $e->getMessage(),
+    ]);
+  }
 }

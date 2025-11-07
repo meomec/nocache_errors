@@ -46,32 +46,32 @@ class NoCacheErrorsSubscriber implements EventSubscriberInterface {
       401 => [
         'title' => t('Unauthorized access'),
         'message' => t('You are not authorized to access this resource. Please log in or check your credentials.'),
-        'log_message' => '[401] Unauthorized access to: @url',
+        'log_message' => t('[401] Unauthorized access to: @url'),
       ],
       403 => [
         'title' => t('Access denied'),
         'message' => t('You do not have permission to access this page.'),
-        'log_message' => '[403] Access denied to: @url',
+        'log_message' => t('[403] Access denied to: @url'),
       ],
       404 => [
         'title' => t('Page not found'),
         'message' => t('The page you are looking for does not exist or has been moved.'),
-        'log_message' => '[404] Unknown URL: @url',
+        'log_message' => t('[404] Unknown URL: @url'),
       ],
       500 => [
         'title' => t('Internal server error'),
         'message' => t('An unexpected error occurred on the server. Please try again later.'),
-        'log_message' => '[500] Server error on: @url - @message',
+        'log_message' => t('[500] Server error on: @url - @message'),
       ],
       503 => [
         'title' => t('Service unavailable'),
         'message' => t('The service is temporarily unavailable due to maintenance or overload. Please try again in a few moments.'),
-        'log_message' => '[503] Service unavailable for: @url',
+        'log_message' => t('[503] Service unavailable for: @url'),
       ],
       'bot' => [
         'title' => t('Access denied'),
         'message' => t('Unauthorized robot.'),
-        'log_message' => '[BOT] Robot blocked (@bot) on: @url (@ip)',
+        'log_message' => t('[BOT] Robot blocked (@bot) on: @url (@ip)'),
       ],
     ];
   }
@@ -166,7 +166,7 @@ class NoCacheErrorsSubscriber implements EventSubscriberInterface {
     }
 
     $log_level = ($statusCode === 500) ? 'error' : 'warning';
-    $log_message = $default_error_data[$statusCode]['log_message'] ?? 'Error @code on: @url';
+    $log_message = $default_error_data[$statusCode]['log_message'] ?? t('Error @code on: @url');
     \Drupal::logger('nocache_errors')->{$log_level}($log_message, $log_context);
   }
 
@@ -235,10 +235,10 @@ class NoCacheErrorsSubscriber implements EventSubscriberInterface {
       try {
         if (preg_match('#' . $pattern . '#', $uri)) {
           $this->killSwitch->trigger();
-          \Drupal::logger('nocache_errors')->info('Caching disabled for URL matching pattern: @pattern (URL: @url)', ['@pattern' => $pattern, '@url' => $uri]);
+          \Drupal::logger('nocache_errors')->info(t('Caching disabled for URL matching pattern: @pattern (URL: @url)'), ['@pattern' => $pattern, '@url' => $uri]);
         }
       } catch (\Throwable $e) {
-        \Drupal::logger('nocache_errors')->error('Error processing regex pattern "@pattern" for URL "@uri": @message', ['@pattern' => $pattern, '@uri' => $uri, '@message' => $e->getMessage()]);
+        \Drupal::logger('nocache_errors')->error(t('Regex processing failed for pattern "@pattern" on URL "@url": @message'), ['@pattern' => $pattern, '@url' => $uri, '@message' => $e->getMessage()]);
       }
     }
 

@@ -50,11 +50,11 @@
     <div class="content-wrapper">
       <div class="content">
         {% if logo_path %}
-          <img src="{{ logo_path }}" class="logo" alt="{{ site_name|default('Site logo') }}" />
+          <img src="{{ logo_path }}" class="logo" alt="{{ site_name|default('Site logo'|t) }}" />
         {% endif %}
         <h1 class="title">{{ status_code }}</h1>
         <p class="text">{{ message|raw }}<br />
-        <a href="{{ home_path|default('/') }}">Retour à la page d'accueil</a></p>
+        <a href="{{ home_path|default('/') }}">{{ 'Retour à la page d\'accueil'|t }}</a></p>
       </div>
     </div>
 </body>
