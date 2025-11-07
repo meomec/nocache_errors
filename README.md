@@ -66,6 +66,10 @@ This module solves these problems by ensuring that errors are never cached. Furt
 3.  **"Robot protection" Section** 🛡️:
     *   Enable/disable bot blocking.
     *   Add `User-Agent` strings to block (one per line).
+    *   **Automatic Bot List Updates** 🔄:
+        *   Specify a URL to fetch an external list of `User-Agent` strings.
+        *   Enable automatic daily updates via cron.
+        *   Configure the update frequency (in days).
 
 4.  **"Cache Control" Section** 🎛️:
     *   **URL patterns** 📝: List regular expression patterns (one per line) for URLs whose caching should be disabled.
