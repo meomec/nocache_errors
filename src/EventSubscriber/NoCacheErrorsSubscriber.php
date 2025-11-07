@@ -125,7 +125,8 @@ class NoCacheErrorsSubscriber implements EventSubscriberInterface {
         ?: ($default_error_data[$statusCode]['message'] ?? $exception->getMessage()),
       '#head_title' => $config->get("errors.{$statusCode}.title")
         ?: ($default_error_data[$statusCode]['title'] ?? 'Error ' . $statusCode),
-      '#logo_path' => $config->get('logo_path') ?: theme_get_setting('logo.url'),
+      '#logo_path' => $config->get('logo.path') ?: theme_get_setting('logo.url'),
+      '#logo_size' => $config->get('logo.size'),
       '#background_color' => $config->get('colors.background_color') ?: '#ffd1ca',
       '#title_color' => $config->get('colors.title_color') ?: '#e3ffb8',
       '#text_color' => $config->get('colors.text_color') ?: '#733388',
