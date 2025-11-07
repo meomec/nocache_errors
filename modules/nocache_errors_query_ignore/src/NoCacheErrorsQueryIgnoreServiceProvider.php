@@ -22,5 +22,4 @@ class NoCacheErrorsQueryIgnoreServiceProvider extends ServiceProviderBase {
         ->addArgument(new Reference('config.factory'));
     }
   }
-
 }
