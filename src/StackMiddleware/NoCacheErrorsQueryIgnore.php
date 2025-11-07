@@ -126,7 +126,7 @@ class NoCacheErrorsQueryIgnore implements HttpKernelInterface {
         $newRequest->headers->replace($request->headers->all());
 
         // Log once as notice.
-        $this->logger->notice('URI modified for cache key by NoCacheErrorsQueryIgnore (removed parameters: @removed_params): @before -> @after', [
+        $this->logger->warning('URI modified for cache key by NoCacheErrorsQueryIgnore (removed parameters: @removed_params): @before -> @after', [
           '@before' => $request->getRequestUri(),
           '@after' => $newRequest->getRequestUri(),
           '@removed_params' => implode(', ', $removed_params_names),
