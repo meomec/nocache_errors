@@ -130,8 +130,8 @@ class NoCacheErrorsQueryIgnore implements HttpKernelInterface {
           '@before' => $request->getRequestUri(),
           '@after' => $newRequest->getRequestUri(),
           '@removed_params' => implode(', ', $removed_params_names),
-          '@ip' => $request->getClientIp(),
-          '@referrer' => $request->headers->get('Referer'),
+          '@ip' => $request->getClientIp() ?? '',
+          '@referrer' => $request->headers->get('Referer') ?? '',
         ]);
 
         // Call the next kernel with the cloned request so page_cache builds CID from the cleaned URI.
