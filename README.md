@@ -1,41 +1,41 @@
-# No Cache Errors
+# No Cache Errors 🚫
 
 A Drupal module to prevent error pages from being cached, block unwanted bots, and provide fully customizable 4xx/5xx error pages.
 
-## Features
+## Features ✨
 
-*   **Error Cache Disablement**:
+*   **Error Cache Disablement** ⚡:
     *   Automatically disables page caching (internal and external) for all responses with a 4xx or 5xx HTTP status code.
     *   Optimized HTTP headers (`no-cache`, `no-store`, `must-revalidate`).
     *   Intelligent management via Drupal's KillSwitch for optimal performance.
 
-*   **Bot Blocking**:
+*   **Bot Blocking** 🤖:
     *   Blocks unwanted bots and crawlers based on their `User-Agent`.
     *   Blocked bots receive a `403 Forbidden` response.
     *   Optimized caching of the bot list for increased performance.
     *   Detailed logging of access attempts with IP addresses.
 
-*   **Fine-grained Cache Control**:
-    *   **By URL**: Disables caching for specific URLs or URL patterns (regular expressions).
-    *   **By Query Parameters**: Ignores certain query parameters (e.g., `utm_*`) when generating the cache key, thereby improving the cache hit ratio.
+*   **Fine-grained Cache Control** 🎯:
+    *   **By URL** 🔗: Disables caching for specific URLs or URL patterns (regular expressions).
+    *   **By Query Parameters** 🔍: Ignores certain query parameters (e.g., `utm_*`) when generating the cache key, thereby improving the cache hit ratio.
 
-*   **Custom Error Pages**:
+*   **Custom Error Pages** 🎨:
     *   Full control over the HTML rendering of error pages (4xx/5xx).
     *   Configurable titles and messages for each error code (401, 403, 404, 500, 503).
     *   Appearance customization: logo, logo size, colors (background, text, links), and fonts (via Google Fonts).
     *   Styles independent of the main theme for consistent display.
 
-*   **Logging System**:
+*   **Logging System** 📝:
     *   Unified format for all event types.
     *   Error logs: `[404] Unknown URL: /page`
     *   Bot logs: `[BOT] Robot blocked: UserAgent on /url (ip)`
     *   Easy viewing via: `drush ws --type=nocache_errors`
 
-*   **Flexible Configuration**:
+*   **Flexible Configuration** ⚙️:
     *   Administration interface structured into sections.
     *   Each feature can be enabled or disabled independently.
 
-## Why use this module?
+## Why use this module? 🤔
 
 Caching error pages can cause problems:
 - A cached `404 Not Found` page can continue to be served even after the page has been created, and more importantly, it can excessively bloat the database (`cache_page`).
@@ -43,7 +43,7 @@ Caching error pages can cause problems:
 
 This module solves these problems by ensuring that errors are never cached. Furthermore, by blocking malicious bots and optimizing query caching, you protect and improve your server's performance. Finally, it offers complete aesthetic and functional control over the appearance of your error pages, enhancing the user experience even in case of a problem.
 
-## Installation
+## Installation 🚀
 
 1.  Place the module in your Drupal project's `web/modules/custom` folder.
 2.  Enable the module via the administration interface (`/admin/modules`) or with Drush:
@@ -54,29 +54,29 @@ This module solves these problems by ensuring that errors are never cached. Furt
     ```bash
     ddev drush cr
     ```
-4.  **Error Template Integration**: For full customization, copy the `html--error-page.html.twig` file from the module (`modules/custom/nocache_errors/templates/`) to your theme's `templates` folder (e.g., `web/themes/custom/your_theme/templates/`).
+4.  **Error Template Integration** 📄: For full customization, copy the `html--error-page.html.twig` file from the module (`modules/custom/nocache_errors/templates/`) to your theme's `templates` folder (e.g., `web/themes/custom/your_theme/templates/`).
 
-## Configuration
+## Configuration 🛠️
 
 1.  Go to the configuration page: `Administration > Configuration > System > No Cache Errors settings` (or via the URL `/admin/config/system/nocache-errors`).
 
-2.  **"General settings" Section**:
+2.  **"General settings" Section** 🌐:
     *   Enable/disable error page cache disablement.
 
-3.  **"Robot protection" Section**:
+3.  **"Robot protection" Section** 🛡️:
     *   Enable/disable bot blocking.
     *   Add `User-Agent` strings to block (one per line).
 
-4.  **"Cache Control" Section**:
-    *   **URL patterns**: List regular expression patterns (one per line) for URLs whose caching should be disabled.
-    *   **Query parameters**: Enable and list query parameters to ignore when generating the cache key (e.g., `utm_source`, `gclid`).
+4.  **"Cache Control" Section** 🎛️:
+    *   **URL patterns** 📝: List regular expression patterns (one per line) for URLs whose caching should be disabled.
+    *   **Query parameters** ❓: Enable and list query parameters to ignore when generating the cache key (e.g., `utm_source`, `gclid`).
 
-5.  **"Appearance" Section**:
-    *   **Logo**: Specify the logo path and size.
-    *   **Fonts**: Configure the Google Fonts URL and font name.
-    *   **Colors**: Customize background, title, text, and link colors.
+5.  **"Appearance" Section** 🖼️:
+    *   **Logo** 🖼️: Specify the logo path and size.
+    *   **Fonts** 🅰️: Configure the Google Fonts URL and font name.
+    *   **Colors** 🌈: Customize background, title, text, and link colors.
 
-6.  **"Error messages" Section**:
+6.  **"Error messages" Section** 💬:
     *   For each error code (401, 403, 404, 500, 503), customize the displayed title and message.
 
 ---
