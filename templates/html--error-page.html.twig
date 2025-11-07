@@ -22,11 +22,14 @@
       padding-top: 3rem;
       text-align: center;
     }
+    .logo {
+      width: {{ logo_size }};
+    }
     .content .title {
       font-size: 6rem;
       font-weight: 900;
       color: {{ title_color }};
-      margin: 0 0 2rem 0;
+      margin: 0 0 1rem 0;
       text-shadow: 4px 4px 0px {{ title_shadow_color }};
     }
     .content p.text {
@@ -35,47 +38,11 @@
       font-size: 1.5rem;
       font-weight: 600;
       margin: auto;
-      padding: 2rem 4rem;
+      padding: 0 2rem;
       width: fit-content;
     }
     .content p.text a {
       color: {{ link_color }};
-    }
-    @media (max-device-width: 360px) {
-      .content .title {
-        font-size: 12rem;
-      }
-      .content p.text {
-        font-size: 3rem;
-      }
-      .logo {
-        width: 70%;
-      }
-    }
-    @media (min-device-width: 361px) and (max-device-width: 767px) {
-      .logo {
-        width: 40%;
-      }
-    }
-    @media (min-device-width: 768px) and (max-device-width: 1023px) {
-      .logo {
-        width: 30%;
-      }
-    }
-    @media (min-device-width: 1024px) and (max-device-width: 1539px) {
-      .logo {
-        width: 20%;
-      }
-    }
-    @media (min-device-width: 1540px) and (max-device-width: 2559px) {
-      .logo {
-        width: 40%;
-      }
-    }
-    @media (min-device-width: 2560px) {
-      .logo {
-        width: 20rem;
-      }
     }
   </style>
 </head>

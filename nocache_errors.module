@@ -14,32 +14,6 @@ use Drupal\nocache_errors\EventSubscriber\NoCacheErrorsSubscriber;
  */
 function nocache_errors_theme() {
   return [
-    'html__error_page' => [
-      'template' => 'html--error-page',
-      'variables' => [
-        'status_code' => NULL,
-        'message' => NULL,
-        'head_title' => NULL,
-        'logo_path' => NULL,
-        'background_color' => NULL,
-        'text_color' => NULL,
-        'link_color' => NULL,
-        'title_shadow_color' => NULL,
-        'google_fonts_url' => NULL,
-        'font_name' => NULL,
-        'site_name' => NULL,
-        'langcode' => NULL,
-        'is_error_page' => NULL,
-      ],
-    ],
-  ];
-}
-
-/**
- * Implements hook_theme().
- */
-function nocache_errors_theme() {
-  return [
     'nocache_errors_error_page' => [
       'template' => 'html--error-page',
       'path' => \Drupal::service('extension.list.module')->getPath('nocache_errors') . '/templates',
@@ -48,9 +22,11 @@ function nocache_errors_theme() {
         'message' => NULL,
         'head_title' => NULL,
         'logo_path' => NULL,
+        'logo_size' => NULL,
         'background_color' => NULL,
         'title_color' => NULL,
         'text_color' => NULL,
+        'link_color' => NULL,
         'title_shadow_color' => NULL,
         'font_name' => NULL,
         'google_fonts_url' => NULL,
@@ -111,6 +87,10 @@ function _nocache_errors_prepare_theme_variables(array &$variables, $config) {
   $variables['font_name'] = $font['font_name'] ?? NULL;
   $variables['google_fonts_url'] = $font['google_fonts_url'] ?? NULL;
 
+  // Logo
+  $logo = $config->get('logo');
+  $variables['logo_size'] = $logo['size'] ?? '15rem';
+
   // Utiliser les couleurs par défaut du Subscriber
   $colors = $config->get('colors');
   $variables['background_color'] = $colors['background_color'] ?? '#ffd1ca';
@@ -133,7 +113,8 @@ function _nocache_errors_prepare_error_content(array &$variables, int $statusCod
   $message = $config->get("errors.$statusCode.message") ?: $error_data['message'];
 
   // Logo
-  $logo_path = $config->get('logo_path') ?: theme_get_setting('logo.url');
+  $logo = $config->get('logo');
+  $logo_path = $logo['path'] ?: theme_get_setting('logo.url');
 
   // Assignation des variables
   $variables['head_title'] = $site_config->get('name') . ' | ' . $title;
