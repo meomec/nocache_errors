@@ -130,13 +130,11 @@ class NoCacheErrorsQueryIgnore implements HttpKernelInterface {
         $referrer = $request->headers->get('Referer') ?? '';
 
         // Log once as notice.
-        $this->logger->warning("[BAD QUERY PARAM] URI modified for cache key — removed parameters: @removed_params\n@before -> @after\nIP: @ip\nReferrer: @referrer", [
+        $this->logger->warning("[BAD QUERY PARAM] URI modified for cache key — removed parameters: @removed_params<br />@before -> @after", [
           '@before' => $request->getRequestUri(),
           '@after' => $newRequest->getRequestUri(),
           '@removed_params' => implode(', ', $removed_params_names),
-          '@ip' => $client_ip,
           'ip' => $client_ip,
-          '@referrer' => $referrer,
           'referrer' => $referrer
         ]);
 
