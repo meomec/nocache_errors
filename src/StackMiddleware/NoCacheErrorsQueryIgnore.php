@@ -127,15 +127,17 @@ class NoCacheErrorsQueryIgnore implements HttpKernelInterface {
 
         // Isolate client IP for logging and potential future use (e.g., banning).
         $client_ip = $request->getClientIp() ?? '';
+        $referrer = $request->headers->get('Referer') ?? '';
 
         // Log once as notice.
-        $this->logger->warning('URI modified for cache key by NoCacheErrorsQueryIgnore (removed parameters: @removed_params, IP: @ip, Referrer: @referrer): @before -> @after', [
+        $this->logger->warning("[BAD QUERY PARAM] URI modified for cache key — removed parameters: @removed_params\n@before -> @after\nIP: @ip\nReferrer: @referrer", [
           '@before' => $request->getRequestUri(),
           '@after' => $newRequest->getRequestUri(),
           '@removed_params' => implode(', ', $removed_params_names),
           '@ip' => $client_ip,
           'ip' => $client_ip,
-          '@referrer' => $request->headers->get('Referer') ?? '',
+          '@referrer' => $referrer,
+          'referrer' => $referrer
         ]);
 
         // Call the next kernel with the cloned request so page_cache builds CID from the cleaned URI.
