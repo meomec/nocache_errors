@@ -71,6 +71,7 @@ class NoCacheErrorsQueryIgnore implements HttpKernelInterface {
     if ($enabled && !empty($params_list)) {
       $query = $request->query->all();
       $modified = FALSE;
+      $removed_params_names = [];
       foreach ($params_list as $p) {
         if ($p !== '' && array_key_exists($p, $query)) {
           unset($query[$p]);
@@ -80,7 +81,6 @@ class NoCacheErrorsQueryIgnore implements HttpKernelInterface {
       }
 
       if ($modified) {
-        $removed_params_names = [];
         // Duplicate request but keep original query parameters for page processing.
         $newRequest = $request->duplicate();
 
@@ -125,12 +125,16 @@ class NoCacheErrorsQueryIgnore implements HttpKernelInterface {
         // Preserve headers.
         $newRequest->headers->replace($request->headers->all());
 
+        // Isolate client IP for logging and potential future use (e.g., banning).
+        $client_ip = $request->getClientIp() ?? '';
+
         // Log once as notice.
         $this->logger->warning('URI modified for cache key by NoCacheErrorsQueryIgnore (removed parameters: @removed_params, IP: @ip, Referrer: @referrer): @before -> @after', [
           '@before' => $request->getRequestUri(),
           '@after' => $newRequest->getRequestUri(),
           '@removed_params' => implode(', ', $removed_params_names),
-          '@ip' => $request->getClientIp() ?? '',
+          '@ip' => $client_ip,
+          'ip' => $client_ip,
           '@referrer' => $request->headers->get('Referer') ?? '',
         ]);
 
