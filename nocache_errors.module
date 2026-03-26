@@ -8,6 +8,16 @@
 use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
 use Drupal\Core\Template\Attribute;
 use Drupal\nocache_errors\EventSubscriber\NoCacheErrorsSubscriber;
+use Drupal\block_content\BlockContentInterface;
+
+/**
+ * Implements hook_block_content_presave().
+ */
+function nocache_errors_block_content_presave(BlockContentInterface $block) {
+  if ($block->get('info')->isEmpty()) {
+    $block->set('info', $block->bundle() . ' block ' . ($block->id() ?? 'new'));
+  }
+}
 
 /**
  * Implements hook_theme().
