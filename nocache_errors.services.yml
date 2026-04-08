@@ -1,4 +1,10 @@
 services:
+  nocache_errors.ip_blocking:
+    class: Drupal\nocache_errors\IpBlockingService
+    arguments:
+      - '@config.factory'
+      - '@cache.default'
+      - '@http_client'
   nocache_errors.subscriber:
     class: Drupal\nocache_errors\EventSubscriber\NoCacheErrorsSubscriber
     arguments:
@@ -6,6 +12,7 @@ services:
       - '@config.factory'
       - '@renderer'
       - '@cache.default'
+      - '@nocache_errors.ip_blocking'
     tags:
       - { name: 'event_subscriber', priority: 50 }
   logger.nocache_errors:

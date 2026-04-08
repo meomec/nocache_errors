@@ -172,6 +172,7 @@ function nocache_errors_get_status_code(): ?int {
 function nocache_errors_cron() {
   \Drupal::logger('nocache_errors')->notice(t('NoCacheErrors cron hook executed.'));
   nocache_errors_update_bot_list();
+  nocache_errors_update_ip_list();
 }
 
 function nocache_errors_update_bot_list() {
@@ -220,6 +221,68 @@ function nocache_errors_update_bot_list() {
   catch (\Exception $e) {
     $logger->error(t('Bot list update failed from @url: @message'), [
       '@url' => $bot_list_url,
+      '@message' => $e->getMessage(),
+    ]);
+  }
+}
+
+/**
+ * Update IP blocklist from configured URL.
+ */
+function nocache_errors_update_ip_list() {
+  $config = \Drupal::configFactory()->getEditable('nocache_errors.settings');
+  $state = \Drupal::state();
+  $logger = \Drupal::logger('nocache_errors');
+
+  if (!$config->get('ip_blocking_enabled') || !$config->get('ip_list_auto_update')) {
+    return;
+  }
+
+  $ip_list_url = $config->get('ip_list_url');
+  $update_frequency = $config->get('ip_list_update_frequency') ?? 1; // Default to 1 day.
+
+  if (empty($ip_list_url)) {
+    $logger->warning(t('IP list auto-update enabled, but no URL configured.'));
+    return;
+  }
+
+  $last_update = $state->get('nocache_errors.ip_list_last_update', 0);
+  $interval = $update_frequency * 24 * 60 * 60; // Convert days to seconds.
+
+  if (\Drupal::time()->getRequestTime() - $last_update < $interval) {
+    return; // Not time to update yet.
+  }
+
+  try {
+    $client = \Drupal::httpClient();
+    $response = $client->get($ip_list_url, ['timeout' => 10]);
+    $new_ip_list = (string) $response->getBody();
+
+    if (!empty($new_ip_list)) {
+      // Get existing list and merge with new one
+      $existing_ips = $config->get('blocked_ips') ?? '';
+      $ip_blocking_service = \Drupal::service('nocache_errors.ip_blocking');
+      $merged = $ip_blocking_service->mergeIpLists($existing_ips, $new_ip_list);
+
+      $config->set('blocked_ips', $merged);
+      $config->save();
+
+      // Clear the IP cache when configuration is saved
+      $ip_blocking_service->clearCache();
+
+      $state->set('nocache_errors.ip_list_last_update', \Drupal::time()->getRequestTime());
+      $logger->info(t('IP list successfully updated from @url. Total IPs/CIDRs: @count'), [
+        '@url' => $ip_list_url,
+        '@count' => count(array_filter(array_map('trim', preg_split("/\r\n|\n|\r/", $merged)))),
+      ]);
+    }
+    else {
+      $logger->warning(t('IP list fetched from @url was empty.'), ['@url' => $ip_list_url]);
+    }
+  }
+  catch (\Exception $e) {
+    $logger->error(t('IP list update failed from @url: @message'), [
+      '@url' => $ip_list_url,
       '@message' => $e->getMessage(),
     ]);
   }

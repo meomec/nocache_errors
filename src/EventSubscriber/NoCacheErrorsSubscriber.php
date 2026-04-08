@@ -6,6 +6,7 @@ use Drupal\Core\PageCache\ResponsePolicy\KillSwitch;
 use Drupal\Core\Config\ConfigFactoryInterface;
 use Drupal\Core\Render\RendererInterface;
 use Drupal\Core\Cache\CacheBackendInterface;
+use Drupal\nocache_errors\IpBlockingService;
 use Symfony\Component\EventDispatcher\EventSubscriberInterface;
 use Symfony\Component\HttpKernel\Event\ExceptionEvent;
 use Symfony\Component\HttpKernel\Event\RequestEvent;
@@ -19,6 +20,7 @@ class NoCacheErrorsSubscriber implements EventSubscriberInterface {
   protected ConfigFactoryInterface $configFactory;
   protected RendererInterface $renderer;
   protected CacheBackendInterface $cache;
+  protected IpBlockingService $ipBlockingService;
   protected array $blockedRobots = [];
   protected array $noCacheUrlPatterns = [];
 
@@ -26,12 +28,14 @@ class NoCacheErrorsSubscriber implements EventSubscriberInterface {
     KillSwitch $killSwitch,
     ConfigFactoryInterface $configFactory,
     RendererInterface $renderer,
-    CacheBackendInterface $cache
+    CacheBackendInterface $cache,
+    IpBlockingService $ipBlockingService
   ) {
     $this->killSwitch = $killSwitch;
     $this->configFactory = $configFactory;
     $this->renderer = $renderer;
     $this->cache = $cache;
+    $this->ipBlockingService = $ipBlockingService;
   }
 
   public static function getSubscribedEvents(): array {
@@ -226,6 +230,30 @@ class NoCacheErrorsSubscriber implements EventSubscriberInterface {
 
     $request = $event->getRequest();
     $uri = $request->getRequestUri();
+    $clientIp = $request->getClientIp();
+    $config = $this->configFactory->get('nocache_errors.settings');
+
+    // Check for IP blocking first (before robots check)
+    if ($config->get('ip_blocking_enabled') && !empty($clientIp)) {
+      if ($this->ipBlockingService->isIpBlocked($clientIp)) {
+        $default_error_data = self::getDefaultErrorData();
+        $log_message = t('[IP_BLOCKED] IP blocked on: @url (@ip)');
+        \Drupal::logger('nocache_errors')->warning($log_message, [
+          '@url' => $uri,
+          '@ip' => $clientIp,
+        ]);
+
+        $response = $this->buildErrorResponse(
+          403,
+          $config,
+          new \Exception('IP blocked: ' . $clientIp),
+          $request,
+          TRUE
+        );
+        $event->setResponse($response);
+        return;
+      }
+    }
 
     // Check for URL patterns to never cache.
     foreach ($this->getNoCacheUrlPatterns() as $pattern) {
@@ -241,8 +269,6 @@ class NoCacheErrorsSubscriber implements EventSubscriberInterface {
         \Drupal::logger('nocache_errors')->error(t('Regex processing failed for pattern "@pattern" on URL "@url": @message'), ['@pattern' => $pattern, '@url' => $uri, '@message' => $e->getMessage()]);
       }
     }
-
-    $config = $this->configFactory->get('nocache_errors.settings');
 
     // Sortir immédiatement si le blocage des robots n'est pas activé
     if (!$config->get('robot_blocking_enabled')) {

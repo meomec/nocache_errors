@@ -165,10 +165,92 @@ class NoCacheErrorsSettingsForm extends ConfigFormBase {
     ];
     $form['robots']['blocked_robots_wrapper']['import_from_url'] = [
       '#type' => 'button',
+      '#name' => 'robots_import_from_url',
       '#value' => $this->t('Import from URL'),
       '#ajax' => [
         'callback' => '::importBotListAjax',
-        'wrapper' => 'blocked-robots-textarea', // NE remplace que le textarea
+        'event' => 'click',
+        'progress' => [
+          'type' => 'throbber',
+          'message' => $this->t('Import in progress...'),
+        ],
+      ],
+    ];
+
+    // --- IP Blocking section ---
+    $form['ip_blocking'] = [
+      '#type' => 'details',
+      '#title' => $this->t('IP blocking'),
+      '#group' => 'tabs',
+      '#open' => FALSE,
+      '#tree' => TRUE,
+    ];
+
+    $form['ip_blocking']['ip_blocking_enabled'] = [
+      '#type' => 'checkbox',
+      '#title' => $this->t('Block specific IPs'),
+      '#default_value' => $config->get('ip_blocking_enabled'),
+      '#description' => $this->t('If enabled, IPs and CIDR ranges listed below will be blocked.'),
+    ];
+
+    $form['ip_blocking']['ip_list_url'] = [
+      '#type' => 'url',
+      '#title' => $this->t('IP blocklist URL'),
+      '#default_value' => $config->get('ip_list_url') ?? 'https://raw.githubusercontent.com/duggytuxy/Data-Shield_IPv4_Blocklist/refs/heads/main/prod_data-shield_ipv4_blocklist.txt',
+      '#description' => $this->t('URL to fetch the list of blocked IPs/CIDR ranges from (one per line).'),
+      '#states' => [
+        'visible' => [
+          ':input[name="ip_blocking[ip_blocking_enabled]"]' => ['checked' => TRUE],
+        ],
+      ],
+    ];
+
+    $form['ip_blocking']['ip_list_auto_update'] = [
+      '#type' => 'checkbox',
+      '#title' => $this->t('Enable automatic IP list updates'),
+      '#default_value' => $config->get('ip_list_auto_update'),
+      '#description' => $this->t('If enabled, the IP list will be updated automatically via cron.'),
+      '#states' => [
+        'visible' => [
+          ':input[name="ip_blocking[ip_blocking_enabled]"]' => ['checked' => TRUE],
+        ],
+      ],
+    ];
+
+    $form['ip_blocking']['ip_list_update_frequency'] = [
+      '#type' => 'number',
+      '#title' => $this->t('Update frequency (in days)'),
+      '#default_value' => $config->get('ip_list_update_frequency') ?? 1,
+      '#min' => 1,
+      '#description' => $this->t('How often to update the IP list automatically.'),
+      '#states' => [
+        'visible' => [
+          ':input[name="ip_blocking[ip_blocking_enabled]"]' => ['checked' => TRUE],
+          ':input[name="ip_blocking[ip_list_auto_update]"]' => ['checked' => TRUE],
+        ],
+      ],
+    ];
+
+    // --- Textarea avec bouton AJAX ---
+    $form['ip_blocking']['blocked_ips_wrapper'] = [
+      '#type' => 'container',
+      '#attributes' => ['id' => 'nocache-errors-blocked-ips-wrapper'],
+    ];
+    $form['ip_blocking']['blocked_ips_wrapper']['blocked_ips'] = [
+      '#type' => 'textarea',
+      '#title' => $this->t('List of IPs/CIDR to block'),
+      '#default_value' => $config->get('blocked_ips') ?: '',
+      '#rows' => 10,
+      '#attributes' => ['id' => 'blocked-ips-textarea'],
+      '#description' => $this->t('Enter one IP address or CIDR range per line. Examples: 192.168.1.1 or 192.168.0.0/24 or 2001:db8::1 or 2001:db8::/32'),
+    ];
+    $form['ip_blocking']['blocked_ips_wrapper']['import_from_url'] = [
+      '#type' => 'button',
+      '#name' => 'ips_import_from_url',
+      '#value' => $this->t('Import from URL'),
+      '#ajax' => [
+        'callback' => '::importIpListAjax',
+        'event' => 'click',
         'progress' => [
           'type' => 'throbber',
           'message' => $this->t('Import in progress...'),
@@ -360,30 +442,62 @@ class NoCacheErrorsSettingsForm extends ConfigFormBase {
    * Callback AJAX pour importer la liste depuis l'URL.
    */
   public function importBotListAjax(array &$form, FormStateInterface $form_state) {
-      $response = new AjaxResponse();
+    $response = new AjaxResponse();
+    $input = $form_state->getUserInput();
 
-      $url = $form_state->getValue(['robots', 'bot_list_url']) ?? '';
-      if (empty($url)) {
-          \Drupal::messenger()->addError($this->t('Please provide a URL.'));
-          return $response;
-      }
-
-      $fetched = $this->fetchBotListFromUrl($url);
-      if ($fetched === NULL) {
-          \Drupal::messenger()->addError($this->t('Could not retrieve the list from @url.', ['@url' => $url]));
-          return $response;
-      }
-
-      // Récupérer correctement le contenu actuel du textarea
-      $existing = $form_state->getValue(['robots', 'blocked_robots_wrapper', 'blocked_robots']) ?? '';
-      $merged = $this->mergeBotLists($existing, $fetched);
-
-      // Mettre à jour uniquement la valeur du textarea, pas le wrapper
-      $response->addCommand(new InvokeCommand('#blocked-robots-textarea', 'val', [$merged]));
-
-      \Drupal::messenger()->addStatus($this->t('The list has been imported and merged. Remember to save the configuration.'));
-
+    $url = trim((string) ($input['robots']['bot_list_url'] ?? $form_state->getValue(['robots', 'bot_list_url']) ?? ''));
+    if ($url === '') {
+      \Drupal::messenger()->addError($this->t('Please provide a URL.'));
       return $response;
+    }
+
+    $fetched = $this->fetchBotListFromUrl($url);
+    if ($fetched === NULL) {
+      \Drupal::messenger()->addError($this->t('Could not retrieve the list from @url.', ['@url' => $url]));
+      return $response;
+    }
+
+    // Use raw user input first to preserve unsaved textarea changes.
+    $existing = (string) ($input['robots']['blocked_robots_wrapper']['blocked_robots']
+      ?? $form_state->getValue(['robots', 'blocked_robots_wrapper', 'blocked_robots'])
+      ?? '');
+    $merged = $this->mergeBotLists($existing, $fetched);
+
+    $response->addCommand(new InvokeCommand('#blocked-robots-textarea', 'val', [$merged]));
+    \Drupal::messenger()->addStatus($this->t('The list has been imported and merged. Remember to save the configuration.'));
+
+    return $response;
+  }
+
+  /**
+   * AJAX callback for importing IP list.
+   */
+  public function importIpListAjax(array &$form, FormStateInterface $form_state) {
+    $response = new AjaxResponse();
+
+    $url = $form_state->getValue(['ip_blocking', 'ip_list_url']) ?? '';
+    if (empty($url)) {
+      \Drupal::messenger()->addError($this->t('Please provide a URL.'));
+      return $response;
+    }
+
+    $ipBlockingService = \Drupal::service('nocache_errors.ip_blocking');
+    $fetched = $ipBlockingService->fetchIpListFromUrl($url);
+    if ($fetched === NULL) {
+      \Drupal::messenger()->addError($this->t('Could not retrieve the list from @url.', ['@url' => $url]));
+      return $response;
+    }
+
+    // Get the current textarea content
+    $existing = $form_state->getValue(['ip_blocking', 'blocked_ips_wrapper', 'blocked_ips']) ?? '';
+    $merged = $ipBlockingService->mergeIpLists($existing, $fetched);
+
+    // Update only the textarea value
+    $response->addCommand(new InvokeCommand('#blocked-ips-textarea', 'val', [$merged]));
+
+    \Drupal::messenger()->addStatus($this->t('The IP list has been imported and merged. Remember to save the configuration.'));
+
+    return $response;
   }
 
 
@@ -399,6 +513,16 @@ class NoCacheErrorsSettingsForm extends ConfigFormBase {
     $config->set('bot_list_auto_update', $form_state->getValue(['robots', 'bot_list_auto_update']));
     $config->set('bot_list_update_frequency', $form_state->getValue(['robots', 'bot_list_update_frequency']));
     $config->set('blocked_robots', $form_state->getValue(['robots', 'blocked_robots_wrapper', 'blocked_robots']));
+
+    // --- IP Blocking ---
+    $config->set('ip_blocking_enabled', $form_state->getValue(['ip_blocking', 'ip_blocking_enabled']));
+    $config->set('ip_list_url', $form_state->getValue(['ip_blocking', 'ip_list_url']));
+    $config->set('ip_list_auto_update', $form_state->getValue(['ip_blocking', 'ip_list_auto_update']));
+    $config->set('ip_list_update_frequency', $form_state->getValue(['ip_blocking', 'ip_list_update_frequency']));
+    $config->set('blocked_ips', $form_state->getValue(['ip_blocking', 'blocked_ips_wrapper', 'blocked_ips']));
+
+    // Clear the IP cache when configuration is saved
+    \Drupal::service('nocache_errors.ip_blocking')->clearCache();
 
     // --- Cache Control ---
     $config->set('nocache_url_patterns', $form_state->getValue(['cache_control', 'nocache_url_patterns']));
