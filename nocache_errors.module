@@ -170,7 +170,7 @@ function nocache_errors_get_status_code(): ?int {
  * Implements hook_cron().
  */
 function nocache_errors_cron() {
-  \Drupal::logger('nocache_errors')->notice(t('NoCacheErrors cron hook executed.'));
+  \Drupal::logger('nocache_errors')->notice('NoCacheErrors cron hook executed.');
   nocache_errors_update_bot_list();
   nocache_errors_update_ip_list();
 }
@@ -188,7 +188,7 @@ function nocache_errors_update_bot_list() {
   $update_frequency = $config->get('bot_list_update_frequency') ?? 1; // Default to 1 day.
 
   if (empty($bot_list_url)) {
-    $logger->warning(t('Bot list auto-update enabled, but no URL configured.'));
+    $logger->warning('Bot list auto-update enabled, but no URL configured.');
     return;
   }
 
@@ -209,17 +209,17 @@ function nocache_errors_update_bot_list() {
       $config->set('blocked_robots', $new_bot_list);
       $config->save();
       $state->set('nocache_errors.bot_list_last_update', \Drupal::time()->getRequestTime());
-      $logger->info(t('Bot list successfully updated from @url: @list'), [
+      $logger->info('Bot list successfully updated from @url: @list', [
         '@url' => $bot_list_url,
         '@list' => $new_bot_list
       ]);
     }
     else {
-      $logger->warning(t('Bot list fetched from @url was empty.'), ['@url' => $bot_list_url]);
+      $logger->warning('Bot list fetched from @url was empty.', ['@url' => $bot_list_url]);
     }
   }
   catch (\Exception $e) {
-    $logger->error(t('Bot list update failed from @url: @message'), [
+    $logger->error('Bot list update failed from @url: @message', [
       '@url' => $bot_list_url,
       '@message' => $e->getMessage(),
     ]);
@@ -242,7 +242,7 @@ function nocache_errors_update_ip_list() {
   $update_frequency = $config->get('ip_list_update_frequency') ?? 1; // Default to 1 day.
 
   if (empty($ip_list_url)) {
-    $logger->warning(t('IP list auto-update enabled, but no URL configured.'));
+    $logger->warning('IP list auto-update enabled, but no URL configured.');
     return;
   }
 
@@ -271,17 +271,17 @@ function nocache_errors_update_ip_list() {
       $ip_blocking_service->clearCache();
 
       $state->set('nocache_errors.ip_list_last_update', \Drupal::time()->getRequestTime());
-      $logger->info(t('IP list successfully updated from @url. Total IPs/CIDRs: @count'), [
+      $logger->info('IP list successfully updated from @url. Total IPs/CIDRs: @count', [
         '@url' => $ip_list_url,
         '@count' => count(array_filter(array_map('trim', preg_split("/\r\n|\n|\r/", $merged)))),
       ]);
     }
     else {
-      $logger->warning(t('IP list fetched from @url was empty.'), ['@url' => $ip_list_url]);
+      $logger->warning('IP list fetched from @url was empty.', ['@url' => $ip_list_url]);
     }
   }
   catch (\Exception $e) {
-    $logger->error(t('IP list update failed from @url: @message'), [
+    $logger->error('IP list update failed from @url: @message', [
       '@url' => $ip_list_url,
       '@message' => $e->getMessage(),
     ]);

@@ -211,14 +211,14 @@ class IpBlockingService {
       return $body !== '' ? $body : NULL;
     }
     catch (GuzzleException $e) {
-      \Drupal::logger('nocache_errors')->error(t('IP list retrieval failed from @url: @message'), [
+      \Drupal::logger('nocache_errors')->error('IP list retrieval failed from @url: @message', [
         '@url' => $url,
         '@message' => $e->getMessage(),
       ]);
       return NULL;
     }
     catch (\Exception $e) {
-      \Drupal::logger('nocache_errors')->error(t('Unexpected error during IP list retrieval from @url: @message'), [
+      \Drupal::logger('nocache_errors')->error('Unexpected error during IP list retrieval from @url: @message', [
         '@url' => $url,
         '@message' => $e->getMessage(),
       ]);
